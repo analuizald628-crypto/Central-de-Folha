@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provisões Trabalhistas</title>
+<style>
+  :root{
+    /* ---- cor da marca: troque este hex pelo azul oficial da Alianzo ---- */
+    --marca:#114b87;
+
+    --marca-escura:#0b2c52;
+    --marca-clara:#1c6dbe;
+    --faixa:#e7eff8;
+    --fundo-suave:#f4f8fc;
+    --papel:#ffffff;
+    --tinta:#12233a;
+    --tinta-fraca:#5a6f88;
+    --linha:#cfdcea;
+    --linha-forte:#9fb8d1;
+    --vermelho:#b3261e;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,"Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --gutter:clamp(1.1rem,4vw,3rem);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--papel);color:var(--tinta);
+    font-family:var(--sans);font-size:15px;line-height:1.55;
+  }
+  .folha{max-width:1080px;margin:0 auto;padding:0 var(--gutter)}
+  main,footer{padding-bottom:1rem}
+
+  /* ---------- faixa de topo ---------- */
+  .faixa-topo{
+    background:var(--marca);color:#fff;
+    background-image:linear-gradient(105deg,var(--marca-escura) 0%,var(--marca) 58%,var(--marca-clara) 130%);
+  }
+  header{padding:3rem 0 2.6rem}
+  .sobrescrito{
+    font-family:var(--mono);font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;
+    color:rgba(255,255,255,.72);margin:0 0 1rem;
+  }
+  h1{
+    font-weight:700;font-size:clamp(2rem,6vw,3.4rem);line-height:1.02;
+    margin:0;letter-spacing:-.02em;
+  }
+  .subtitulo{margin:1rem 0 0;max-width:56ch;color:rgba(255,255,255,.86);font-size:.92rem}
+  .selo{
+    display:inline-block;margin-top:1.7rem;padding:.42rem .75rem;
+    border:1.5px solid rgba(255,255,255,.55);border-radius:3px;
+    font-family:var(--mono);font-size:.65rem;letter-spacing:.13em;text-transform:uppercase;
+    color:#fff;
+  }
+
+  /* ---------- passos ---------- */
+  .passo{padding:2.4rem 0;border-bottom:1px solid var(--linha)}
+  .passo-cab{display:flex;align-items:center;gap:.8rem;margin-bottom:1.1rem;flex-wrap:wrap}
+  .passo-num{
+    font-family:var(--mono);font-size:.8rem;color:#fff;background:var(--marca);
+    border-radius:50%;width:1.75rem;height:1.75rem;display:grid;place-items:center;flex:none;
+  }
+  .passo-titulo{font-size:1.25rem;margin:0;font-weight:600;letter-spacing:-.01em}
+  .passo-dica{margin:0;font-size:.8rem;color:var(--tinta-fraca);flex-basis:100%}
+
+  .zona{
+    border:1.5px dashed var(--linha-forte);border-radius:6px;background:var(--fundo-suave);
+    padding:1.6rem;text-align:center;cursor:pointer;transition:background .15s,border-color .15s;
+  }
+  .zona:hover,.zona:focus-visible{background:var(--faixa);border-color:var(--marca)}
+  .zona:focus-visible{outline:2px solid var(--marca-clara);outline-offset:3px}
+  .zona.sobre{background:var(--faixa);border-color:var(--marca);border-style:solid}
+  .zona-rotulo{font-size:.85rem;margin:0}
+  .zona-rotulo b{color:var(--marca);border-bottom:1.5px solid var(--marca-clara)}
+
+  /* ---------- listas de arquivos ---------- */
+  .lista{margin:1.1rem 0 0;padding:0;list-style:none;font-size:.8rem}
+  .lista li{
+    display:grid;grid-template-columns:1.1rem 1fr auto;gap:.6rem;align-items:baseline;
+    padding:.45rem 0;border-bottom:1px solid var(--linha);
+  }
+  .lista li:last-child{border-bottom:none}
+  .marca{font-size:.85rem;line-height:1}
+  .marca.ok{color:var(--marca-clara)}
+  .marca.erro{color:var(--vermelho)}
+  .arq{overflow-wrap:anywhere}
+  .meta{color:var(--tinta-fraca);font-size:.74rem;text-align:right;white-space:nowrap;font-family:var(--mono)}
+  .meta.erro{color:var(--vermelho);white-space:normal}
+
+  /* ---------- botão ---------- */
+  .acao{padding:2rem 0;display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
+  button{font:inherit;cursor:pointer}
+  .principal{
+    background:var(--marca);color:#fff;border:none;border-radius:4px;
+    padding:.85rem 1.7rem;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;font-weight:600;
+    transition:background .15s,transform .08s;
+  }
+  .principal:hover:not(:disabled){background:var(--marca-clara)}
+  .principal:active:not(:disabled){transform:translateY(1px)}
+  .principal:disabled{background:var(--linha);color:#fff;cursor:not-allowed}
+  .principal:focus-visible{outline:2px solid var(--marca-clara);outline-offset:3px}
+  .andamento{font-size:.78rem;color:var(--tinta-fraca)}
+
+  /* ---------- resultado ---------- */
+  .resultado{display:none}
+  .resultado.visivel{display:block}
+  .bloco-titulo{font-size:1.45rem;font-weight:600;margin:2.4rem 0 .3rem;letter-spacing:-.015em}
+  .bloco-legenda{margin:0 0 1.2rem;font-size:.82rem;color:var(--tinta-fraca);max-width:62ch}
+
+  .planilha{margin-bottom:2.6rem;border:1px solid var(--linha);border-radius:6px;overflow:hidden}
+  .planilha-cab{
+    display:flex;justify-content:space-between;align-items:baseline;gap:1rem;
+    padding:.85rem 1.1rem;flex-wrap:wrap;background:var(--marca);color:#fff;
+  }
+  .planilha-nome{font-size:1.02rem;font-weight:600}
+  .planilha-aba{font-family:var(--mono);font-size:.68rem;letter-spacing:.06em;color:rgba(255,255,255,.8)}
+  .planilha-corpo{padding:1.1rem}
+
+  .razao{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+  .razao th{
+    text-align:right;font-weight:600;font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--marca);padding:.5rem .55rem;border-bottom:2px solid var(--marca);
+  }
+  .razao th:first-child,.razao td:first-child{text-align:left}
+  .razao th:last-child,.razao td:last-child{text-align:center;width:4.4rem}
+  .razao td{padding:.55rem;border-bottom:1px solid var(--linha);text-align:right}
+  .razao tbody tr:nth-child(odd){background:var(--fundo-suave)}
+  .razao .filial{font-weight:700;letter-spacing:.03em;color:var(--tinta)}
+  .razao .sem-pdf{color:var(--tinta-fraca);font-style:italic}
+  .razao tfoot td{
+    border-top:2px solid var(--marca);border-bottom:none;padding-top:.7rem;font-weight:700;background:var(--faixa);
+  }
+  .movimento{white-space:nowrap}
+  .movimento .mais{color:var(--marca-clara)}
+  .movimento .menos{color:var(--vermelho)}
+
+  .tique{width:2rem;height:1.4rem;overflow:visible}
+  .tique path{fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+  .tique.ok path{stroke:var(--marca-clara)}
+  .tique.falha path{stroke:var(--vermelho)}
+  .tique path{stroke-dasharray:60;stroke-dashoffset:60;animation:tracar .5s ease forwards}
+  @keyframes tracar{to{stroke-dashoffset:0}}
+
+  /* ---------- ressalvas ---------- */
+  .ressalvas{margin:1.4rem 0 0;padding:0;list-style:none}
+  .ressalvas li{
+    border-left:3px solid var(--vermelho);padding:.6rem .8rem;margin-bottom:.6rem;
+    font-size:.82rem;background:rgba(179,38,30,.05);border-radius:0 4px 4px 0;
+  }
+  .ressalvas li.aviso{border-left-color:var(--marca-clara);background:var(--faixa)}
+  .ressalvas b{font-weight:700}
+
+  .baixar{display:flex;gap:.8rem;flex-wrap:wrap;margin-top:1.3rem}
+  .baixar a{
+    display:inline-block;background:var(--marca);border:1.5px solid var(--marca);border-radius:4px;
+    padding:.62rem 1.15rem;font-size:.74rem;letter-spacing:.07em;text-transform:uppercase;font-weight:600;
+    color:#fff;text-decoration:none;transition:background .15s,color .15s;
+  }
+  .baixar a:hover{background:#fff;color:var(--marca)}
+  .baixar a:focus-visible{outline:2px solid var(--marca-clara);outline-offset:3px}
+
+  details{margin-top:1.3rem;border-top:1px solid var(--linha);padding-top:.8rem}
+  summary{
+    cursor:pointer;font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--marca);
+  }
+  summary:focus-visible{outline:2px solid var(--marca-clara);outline-offset:3px}
+  pre.registro{
+    margin:.9rem 0 0;padding:.9rem;background:var(--fundo-suave);border:1px solid var(--linha);border-radius:4px;
+    font-family:var(--mono);font-size:.72rem;line-height:1.6;white-space:pre-wrap;
+    overflow-wrap:anywhere;max-height:22rem;overflow:auto;
+  }
+
+  footer{
+    border-top:3px solid var(--marca);margin-top:2.6rem;padding-top:1.6rem;padding-bottom:4rem;
+    font-size:.8rem;color:var(--tinta-fraca);
+  }
+  footer h2{font-size:.95rem;font-weight:600;color:var(--marca);margin:0 0 .5rem}
+  footer ul{margin:0 0 1.4rem;padding-left:1.1rem}
+  footer li{margin-bottom:.35rem}
+  footer code{background:var(--fundo-suave);padding:.1rem .3rem;border:1px solid var(--linha);border-radius:3px;font-family:var(--mono)}
+
+  .oculto{display:none!important}
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+    .tique path{stroke-dashoffset:0}
+  }
+  @media (max-width:620px){
+    .razao{font-size:.74rem}
+    .razao th,.razao td{padding:.45rem .3rem}
+    .planilha-corpo{padding:.8rem}
+    .esconde-mobile{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="faixa-topo">
+  <header class="folha">
+    <p class="sobrescrito">Fechamento mensal · 13º salário e férias</p>
+    <h1>Provisões Trabalhistas</h1>
+    <p class="subtitulo">
+      Dos PDFs de provisão de cada filial para as planilhas de controle: uma aba nova por
+      competência, com a amarração dos saldos conferida filial por filial.
+    </p>
+    <p class="selo">Roda no seu navegador · nenhum arquivo é enviado para a internet</p>
+  </header>
+</div>
+
+<div class="folha">
+
+<main>
+  <section class="passo">
+    <div class="passo-cab">
+      <span class="passo-num" aria-hidden="true">1</span>
+      <h2 class="passo-titulo">PDFs de provisão</h2>
+      <p class="passo-dica">Um arquivo por filial, de 13º e de férias. Só o bloco “Total Geral” da última página é usado.</p>
+    </div>
+    <div class="zona" id="zona-pdfs" tabindex="0" role="button" aria-label="Escolher os PDFs de provisão">
+      <p class="zona-rotulo">Arraste os PDFs aqui ou <b>escolha os arquivos</b></p>
+    </div>
+    <input type="file" id="entrada-pdfs" accept=".pdf,application/pdf" multiple class="oculto">
+    <ul class="lista" id="lista-pdfs"></ul>
+  </section>
+
+  <section class="passo">
+    <div class="passo-cab">
+      <span class="passo-num" aria-hidden="true">2</span>
+      <h2 class="passo-titulo">Planilhas de controle</h2>
+      <p class="passo-dica">As do mês anterior, em .xlsx. Pode anexar a de 13º, a de férias ou as duas.</p>
+    </div>
+    <div class="zona" id="zona-xlsx" tabindex="0" role="button" aria-label="Escolher as planilhas de controle">
+      <p class="zona-rotulo">Arraste as planilhas aqui ou <b>escolha os arquivos</b></p>
+    </div>
+    <input type="file" id="entrada-xlsx" accept=".xlsx" multiple class="oculto">
+    <ul class="lista" id="lista-xlsx"></ul>
+  </section>
+
+  <div class="acao">
+    <button class="principal" id="btn-processar" disabled>Conferir e gerar planilhas</button>
+    <span class="andamento" id="andamento" role="status" aria-live="polite"></span>
+  </div>
+
+  <section class="resultado" id="resultado" aria-live="polite"></section>
+</main>
+
+<footer>
+  <h2>Como compartilhar</h2>
+  <ul>
+    <li>Esta página é um arquivo <code>.html</code> só. Mande por e-mail, ponha numa pasta da rede, no Drive ou num site interno — quem receber abre com dois cliques, sem instalar nada.</li>
+    <li>Os arquivos são lidos dentro do navegador de quem usa. Nenhum PDF ou planilha é enviado para servidor nenhum.</li>
+    <li>Precisa de internet na primeira abertura, para carregar as duas bibliotecas de leitura (PDF e Excel) a partir da CDN.</li>
+  </ul>
+  <h2>O que a página faz com a planilha</h2>
+  <ul>
+    <li>Duplica a última aba visível, renomeia com o mês dos PDFs e religa toda a coluna G à coluna F da aba anterior, ajustando o rótulo de G1.</li>
+    <li>Descobre sozinha em que coluna entra cada filial, pelos códigos da linha 1 — serve para qualquer empresa, com mais ou menos filiais.</li>
+    <li>Não toca nas abas anteriores, nas fórmulas existentes, nas larguras, fontes, mesclagens nem na exibição sem linhas de grade.</li>
+    <li>Confere a amarração: saldo anterior do PDF contra o saldo final da aba anterior. O que não fecha aparece em vermelho e vai para a coluna OBS.</li>
+    <li>Marca o arquivo para o Excel recalcular tudo na abertura.</li>
+  </ul>
+</footer>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+/* =======================================================================
+   Núcleo do fechamento de provisões (13º / Férias)
+   Roda igual no navegador e no Node. Nenhuma dependência além de JSZip
+   e de um par DOMParser/XMLSerializer, injetados pelo ambiente.
+   ======================================================================= */
+(function (raiz) {
+  "use strict";
+
+  const NS_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const NS_CT = "http://schemas.openxmlformats.org/package/2006/content-types";
+
+  /* ---------- texto ---------- */
+
+  function semAcento(t) {
+    return String(t).normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+  }
+
+  function chaveRotulo(rotulo) {
+    let t = semAcento(rotulo).toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+    if (t.includes("transferir")) return "valor_a_transferir";
+    if (t.includes("transferido")) return "valor_transferido";
+    if (t.includes("saldo prov") || t.includes("saldo anterior")) return "saldo_anterior";
+    if (t.includes("provisionado")) return "provisionado_mes";
+    if (t.includes("provisao do mes")) return "provisao_mes";
+    if (t.includes("ajuste") || t.includes("diferenca")) return "ajuste_diferenca";
+    if (t.includes("pago") || t.includes("gozadas")) return "pago_gozadas";
+    if (t.includes("adiant") || t.includes("indenizadas")) return "adiant_indenizadas";
+    if (t.includes("estorno")) return "estorno";
+    if (t.includes("saldo atual")) return "saldo_atual";
+    return "";
+  }
+
+  const CHAVES = ["valor_transferido", "saldo_anterior", "provisao_mes", "ajuste_diferenca",
+    "provisionado_mes", "pago_gozadas", "adiant_indenizadas", "estorno",
+    "valor_a_transferir", "saldo_atual"];
+
+  const ROTULO_LEGIVEL = {
+    valor_transferido: "Valor transferido",
+    saldo_anterior: "Saldo prov. anterior",
+    provisao_mes: "Provisão do mês",
+    ajuste_diferenca: "Ajuste / Diferença no mês",
+    provisionado_mes: "Provisionado no mês",
+    pago_gozadas: "13º pago / Gozadas no mês",
+    adiant_indenizadas: "13º adiant. / Indenizadas no mês",
+    estorno: "Estorno",
+    valor_a_transferir: "Valor a transferir",
+    saldo_atual: "Saldo atual",
+  };
+
+  const RE_NUM = /-?\d{1,3}(?:\.\d{3})*,\d{2}/g;
+
+  function numBr(t) { return parseFloat(t.replace(/\./g, "").replace(",", ".")); }
+
+  function fmtBr(v) {
+    if (v === null || v === undefined || isNaN(v)) return "—";
+    return v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  /* ---------- PDF: reconstrução das linhas ---------- */
+
+  // itens do pdf.js -> linhas de texto, preservando a separação por colunas
+  function linhasDeItens(itens) {
+    const linhas = [];
+    itens.forEach(function (it) {
+      if (!it.str) return;
+      const y = Math.round(it.transform[5] * 2) / 2;
+      const x = it.transform[4];
+      let linha = linhas.find(function (l) { return Math.abs(l.y - y) < 2.2; });
+      if (!linha) { linha = { y: y, pedacos: [] }; linhas.push(linha); }
+      linha.pedacos.push({ x: x, w: it.width || 0, s: it.str });
+    });
+    linhas.sort(function (a, b) { return b.y - a.y; });
+    return linhas.map(function (l) {
+      l.pedacos.sort(function (a, b) { return a.x - b.x; });
+      let texto = "";
+      let fim = null;
+      l.pedacos.forEach(function (p) {
+        if (fim !== null && p.x - fim > 1.2) texto += " ";
+        texto += p.s;
+        fim = p.x + p.w;
+      });
+      return texto;
+    });
+  }
+
+  // lê o bloco "Total Geral" da última página
+  function interpretarPagina(linhas, nomeArquivo) {
+    const texto = linhas.join("\n");
+    const cab = semAcento(texto).toUpperCase();
+    const nomeCab = semAcento(nomeArquivo).toUpperCase();
+
+    let tipo = null;
+    if (cab.includes("PROVISAO DE 13") || nomeCab.includes("DECIMO TERCEIRO")) tipo = "13";
+    else if (cab.includes("PROVISAO DE FERIAS") || nomeCab.includes("FERIAS")) tipo = "ferias";
+    if (!tipo) throw new Error("não identifiquei se é 13º ou férias");
+
+    let mes = null, ano = null;
+    const mm = /M[EÊ]S\s*:\s*(\d{2})\/(\d{4})/i.exec(texto);
+    if (mm) { mes = +mm[1]; ano = +mm[2]; }
+    else {
+      const mn = /(\d{2})(\d{4})/.exec(nomeArquivo);
+      if (!mn) throw new Error("não identifiquei a competência");
+      mes = +mn[1]; ano = +mn[2];
+    }
+
+    let filial = null;
+    const mf = /Empresa\s*:\s*(\d{1,6})\s*-/.exec(texto);
+    if (mf) filial = +mf[1];
+    else {
+      const mn2 = /^\s*(\d{1,6})\D/.exec(nomeArquivo);
+      if (mn2) filial = +mn2[1];
+    }
+    if (filial === null) throw new Error("não identifiquei o código da filial");
+
+    let cnpj = null;
+    const mc = /(\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})/.exec(texto);
+    if (mc) cnpj = mc[1];
+
+    const inicio = linhas.findIndex(function (l) {
+      return semAcento(l).toUpperCase().includes("TOTAL GERAL");
+    });
+    if (inicio < 0) throw new Error("bloco “Total Geral” não encontrado na última página");
+
+    const valores = {};
+    for (let i = inicio + 1; i < linhas.length; i++) {
+      const linha = linhas[i];
+      RE_NUM.lastIndex = 0;
+      const nums = linha.match(RE_NUM);
+      if (!nums || nums.length < 7) continue;
+      const rotulo = linha.slice(0, linha.indexOf(nums[0]));
+      const chave = chaveRotulo(rotulo);
+      if (!chave || valores[chave]) continue;
+      valores[chave] = nums.slice(0, 7).map(numBr);
+      if (chave === "saldo_atual") break;
+    }
+    const faltam = CHAVES.filter(function (c) { return !valores[c]; });
+    if (faltam.length) {
+      throw new Error("bloco “Total Geral” incompleto (faltou " + faltam.length + " linha(s))");
+    }
+    return { arquivo: nomeArquivo, tipo: tipo, mes: mes, ano: ano, filial: filial, cnpj: cnpj, valores: valores };
+  }
+
+  /* ---------- XML: parse e serialização compatíveis com o navegador ---------- */
+
+  // o XMLSerializer do navegador não devolve a declaração <?xml ...?>; o Excel a espera
+  function serializar(ser, doc) {
+    let s = ser.serializeToString(doc);
+    if (s.indexOf("<?xml") !== 0) {
+      s = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' + s;
+    }
+    return s;
+  }
+
+  // o navegador não lança erro: devolve um documento com <parsererror>
+  function analisar(parser, texto, parte) {
+    const doc = parser.parseFromString(texto, "application/xml");
+    const erro = doc.getElementsByTagName("parsererror");
+    if (erro && erro.length) {
+      throw new Error("não consegui ler a parte " + parte + " do arquivo");
+    }
+    return doc;
+  }
+
+  /* ---------- planilha: utilitários de coluna ---------- */
+
+  function letraColuna(n) {
+    let s = "";
+    while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = (n - r - 1) / 26; }
+    return s;
+  }
+  function numeroColuna(letras) {
+    let n = 0;
+    for (let i = 0; i < letras.length; i++) n = n * 26 + (letras.charCodeAt(i) - 64);
+    return n;
+  }
+  function partesRef(ref) {
+    const m = /^([A-Z]+)(\d+)$/.exec(ref || "");
+    return m ? { c: numeroColuna(m[1]), l: +m[2] } : null;
+  }
+
+  /* ---------- planilha: acesso a uma folha ---------- */
+
+  function abrirFolha(doc) {
+    const ns = doc.documentElement.namespaceURI;
+    const sheetData = doc.getElementsByTagName("sheetData")[0];
+    const linhas = new Map();
+    const celulas = new Map();
+
+    function indexar() {
+      linhas.clear(); celulas.clear();
+      const rows = sheetData.getElementsByTagName("row");
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const r = +row.getAttribute("r");
+        linhas.set(r, row);
+        const cs = row.getElementsByTagName("c");
+        for (let j = 0; j < cs.length; j++) {
+          const p = partesRef(cs[j].getAttribute("r"));
+          if (p) celulas.set(p.l + ":" + p.c, cs[j]);
+        }
+      }
+    }
+    indexar();
+
+    function criar(tag) { return doc.createElementNS(ns, tag); }
+
+    function garantirLinha(l) {
+      if (linhas.has(l)) return linhas.get(l);
+      const row = criar("row");
+      row.setAttribute("r", String(l));
+      let ref = null;
+      const rows = sheetData.getElementsByTagName("row");
+      for (let i = 0; i < rows.length; i++) {
+        if (+rows[i].getAttribute("r") > l) { ref = rows[i]; break; }
+      }
+      sheetData.insertBefore(row, ref);
+      linhas.set(l, row);
+      return row;
+    }
+
+    function garantirCelula(l, c) {
+      const k = l + ":" + c;
+      if (celulas.has(k)) return celulas.get(k);
+      const row = garantirLinha(l);
+      const cel = criar("c");
+      cel.setAttribute("r", letraColuna(c) + l);
+      // herda o estilo do vizinho mais próximo na mesma linha
+      let estilo = null;
+      for (let d = 1; d <= 40 && estilo === null; d++) {
+        const e = celulas.get(l + ":" + (c - d)) || celulas.get(l + ":" + (c + d));
+        if (e && e.getAttribute("s") !== null) estilo = e.getAttribute("s");
+      }
+      if (estilo !== null) cel.setAttribute("s", estilo);
+      let ref = null;
+      const cs = row.getElementsByTagName("c");
+      for (let i = 0; i < cs.length; i++) {
+        const p = partesRef(cs[i].getAttribute("r"));
+        if (p && p.c > c) { ref = cs[i]; break; }
+      }
+      row.insertBefore(cel, ref);
+      celulas.set(k, cel);
+      return cel;
+    }
+
+    function limpar(cel) { while (cel.firstChild) cel.removeChild(cel.firstChild); }
+
+    return {
+      doc: doc,
+      ns: ns,
+      criar: criar,
+      celula: function (l, c) { return celulas.get(l + ":" + c) || null; },
+      todasCelulas: function () { return celulas; },
+      texto: function (l, c, sst) {
+        const cel = celulas.get(l + ":" + c);
+        if (!cel) return "";
+        const t = cel.getAttribute("t");
+        if (t === "s") {
+          const v = cel.getElementsByTagName("v")[0];
+          return v ? (sst[+v.textContent] || "") : "";
+        }
+        if (t === "inlineStr") {
+          const is = cel.getElementsByTagName("t");
+          return is.length ? is[0].textContent : "";
+        }
+        const v = cel.getElementsByTagName("v")[0];
+        return v ? v.textContent : "";
+      },
+      numero: function (l, c) {
+        const cel = celulas.get(l + ":" + c);
+        if (!cel) return null;
+        if (cel.getAttribute("t") === "s" || cel.getAttribute("t") === "inlineStr") return null;
+        const v = cel.getElementsByTagName("v")[0];
+        if (!v) return null;
+        const n = parseFloat(v.textContent);
+        return isNaN(n) ? null : n;
+      },
+      ehNumeroPuro: function (l, c) {
+        const cel = celulas.get(l + ":" + c);
+        if (!cel) return false;
+        const t = cel.getAttribute("t");
+        if (t && t !== "n") return false;
+        if (cel.getElementsByTagName("f").length) return false;
+        const v = cel.getElementsByTagName("v")[0];
+        return !!v && !isNaN(parseFloat(v.textContent));
+      },
+      formula: function (l, c) {
+        const cel = celulas.get(l + ":" + c);
+        if (!cel) return null;
+        const f = cel.getElementsByTagName("f")[0];
+        return f ? f.textContent : null;
+      },
+      gravarNumero: function (l, c, valor) {
+        const cel = garantirCelula(l, c);
+        cel.removeAttribute("t");
+        limpar(cel);
+        const v = criar("v");
+        v.textContent = String(valor);
+        cel.appendChild(v);
+      },
+      gravarTexto: function (l, c, texto) {
+        const cel = garantirCelula(l, c);
+        cel.setAttribute("t", "inlineStr");
+        limpar(cel);
+        const is = criar("is"), t = criar("t");
+        t.textContent = texto;
+        is.appendChild(t);
+        cel.appendChild(is);
+      },
+      gravarFormula: function (l, c, formula) {
+        const cel = garantirCelula(l, c);
+        cel.removeAttribute("t");
+        limpar(cel);
+        const f = criar("f");
+        f.textContent = formula;
+        cel.appendChild(f);
+      },
+      limparCacheDeFormulas: function () {
+        celulas.forEach(function (cel) {
+          if (cel.getElementsByTagName("f").length) {
+            const vs = cel.getElementsByTagName("v");
+            while (vs.length) cel.removeChild(vs[0]);
+            if (cel.getAttribute("t") === "str") cel.removeAttribute("t");
+          }
+        });
+      },
+    };
+  }
+
+  /* ---------- planilha: descoberta do layout ---------- */
+
+  function mapearLayout(folha, sst) {
+    const filiais = {}, colunasCabecalho = {};
+    folha.todasCelulas().forEach(function (cel, k) {
+      const p = k.split(":");
+      if (+p[0] !== 1) return;
+      const col = +p[1];
+      let n = null;
+      if (folha.ehNumeroPuro(1, col)) {
+        const numero = folha.numero(1, col);
+        if (numero !== null && numero > 0 && Number.isInteger(numero)) n = numero;
+      } else {
+        // Alguns controles identificam as unidades pelo nome em vez do código.
+        // Nos relatórios correspondentes, Matriz/MTZ é a empresa 1 e Filial é a 2.
+        const cabecalho = semAcento(folha.texto(1, col, sst)).toLowerCase().trim();
+        if (/\b(matriz|mtz)\b/.test(cabecalho)) n = 1;
+        else if (/\bfilial\b/.test(cabecalho)) n = 2;
+      }
+      if (n !== null && !filiais[n]) {
+        filiais[n] = col + 1;
+        colunasCabecalho[n] = col;
+      }
+    });
+    const codigos = Object.keys(filiais);
+    if (!codigos.length) throw new Error("não achei os códigos das filiais na linha 1");
+
+    const colRotulos = Math.min.apply(null, codigos.map(function (c) { return colunasCabecalho[c]; }));
+
+    const linhas = {}, rotulosBrutos = [];
+    for (let l = 1; l <= 40; l++) {
+      const txt = folha.texto(l, colRotulos, sst);
+      if (!txt || !txt.trim()) continue;
+      rotulosBrutos.push(txt);
+      const chave = chaveRotulo(txt);
+      if (chave && !linhas[chave]) linhas[chave] = l;
+    }
+    const faltam = CHAVES.filter(function (c) { return !linhas[c]; });
+    if (faltam.length) throw new Error("rótulos não localizados: " + faltam.join(", "));
+
+    const porLetra = {};
+    codigos.forEach(function (c) { porLetra[letraColuna(filiais[c])] = +c; });
+    const blocoContabil = {};
+    for (let l = 1; l <= 40; l++) {
+      const f = folha.formula(l, 3);
+      if (!f) continue;
+      const m = /^\$?([A-Z]{1,2})\$?\d+$/.exec(f.trim());
+      if (m && porLetra[m[1]] && !blocoContabil[porLetra[m[1]]]) blocoContabil[porLetra[m[1]]] = l;
+    }
+
+    let colObs = null;
+    folha.todasCelulas().forEach(function (cel, k) {
+      const p = k.split(":");
+      if (+p[0] !== 1 || colObs) return;
+      if (folha.texto(1, +p[1], sst).trim().toUpperCase() === "OBS") colObs = +p[1];
+    });
+
+    const junto = semAcento(rotulosBrutos.join(" ")).toLowerCase();
+    const tipo = (junto.includes("gozadas") || junto.includes("indenizadas")) ? "ferias" : "13";
+
+    return {
+      filiais: filiais, colRotulos: colRotulos, linhas: linhas,
+      blocoContabil: blocoContabil, colObs: colObs, tipo: tipo,
+    };
+  }
+
+  /* ---------- nomes ---------- */
+
+  function mesDaAba(nome) {
+    const m = /(\d{1,2})\s*$/.exec(nome);
+    return m ? +m[1] : null;
+  }
+  function nomeNovaAba(nomeAnterior, mes) {
+    const m = /(\d{1,2})\s*$/.exec(nomeAnterior);
+    const mm = String(mes).padStart(2, "0");
+    return m ? nomeAnterior.slice(0, m.index) + mm : nomeAnterior + " " + mm;
+  }
+  function nomeArquivoSaida(tipo, mes, ano) {
+    const base = tipo === "13" ? "Décimo Terceiro" : "Férias";
+    return "Relatório Geral_Provisões " + base + "_" + String(mes).padStart(2, "0") + ano + ".xlsx";
+  }
+
+  /* ---------- processamento de uma planilha ---------- */
+
+  async function processarPlanilha(zip, pdfs, amb) {
+    const parser = new amb.DOMParser();
+    const ser = new amb.XMLSerializer();
+    const registro = [];
+    const alertas = [];
+    const anota = function (t) { registro.push(t); };
+
+    const lerTexto = async function (p) { return zip.file(p).async("string"); };
+
+    const wbDoc = analisar(parser, await lerTexto("xl/workbook.xml"), "xl/workbook.xml");
+    const relsDoc = analisar(parser, await lerTexto("xl/_rels/workbook.xml.rels"), "xl/_rels/workbook.xml.rels");
+
+    const rels = {};
+    const relEls = relsDoc.getElementsByTagName("Relationship");
+    for (let i = 0; i < relEls.length; i++) rels[relEls[i].getAttribute("Id")] = relEls[i].getAttribute("Target");
+
+    const sheetEls = wbDoc.getElementsByTagName("sheet");
+    const abas = [];
+    for (let i = 0; i < sheetEls.length; i++) {
+      const el = sheetEls[i];
+      const rid = el.getAttribute("r:id") || el.getAttributeNS(NS_REL, "id");
+      let alvo = rels[rid] || "";
+      alvo = alvo.replace(/^\//, "");
+      abas.push({
+        el: el,
+        nome: el.getAttribute("name"),
+        sheetId: parseInt(el.getAttribute("sheetId"), 10) || i + 1,
+        rid: rid,
+        estado: el.getAttribute("state") || "visible",
+        caminho: alvo.startsWith("xl/") ? alvo : "xl/" + alvo,
+      });
+    }
+    const visiveis = abas.filter(function (a) { return a.estado === "visible"; });
+    let modelo = visiveis.length ? visiveis[visiveis.length - 1] : abas[abas.length - 1];
+
+    let sst = [];
+    if (zip.file("xl/sharedStrings.xml")) {
+      const d = analisar(parser, await lerTexto("xl/sharedStrings.xml"), "xl/sharedStrings.xml");
+      const sis = d.getElementsByTagName("si");
+      for (let i = 0; i < sis.length; i++) {
+        const ts = sis[i].getElementsByTagName("t");
+        let s = "";
+        for (let j = 0; j < ts.length; j++) s += ts[j].textContent;
+        sst.push(s);
+      }
+    }
+
+    let xmlModelo = await lerTexto(modelo.caminho);
+    let folhaModelo = abrirFolha(analisar(parser, xmlModelo, modelo.caminho));
+    let layout = mapearLayout(folhaModelo, sst);
+
+    const grupo = pdfs.filter(function (p) { return p.tipo === layout.tipo; });
+    if (!grupo.length) {
+      throw new Error("nenhum PDF de " + (layout.tipo === "13" ? "13º salário" : "férias") + " foi anexado");
+    }
+
+    const contagem = {};
+    grupo.forEach(function (p) {
+      const k = p.ano + "-" + p.mes;
+      contagem[k] = (contagem[k] || 0) + 1;
+    });
+    let alvoComp = null, melhor = -1;
+    Object.keys(contagem).forEach(function (k) {
+      const partes = k.split("-").map(Number);
+      if (contagem[k] > melhor || (contagem[k] === melhor && (partes[0] * 12 + partes[1]) > (alvoComp[0] * 12 + alvoComp[1]))) {
+        melhor = contagem[k]; alvoComp = partes;
+      }
+    });
+    const ano = alvoComp[0], mes = alvoComp[1];
+    // Ao reprocessar, o saldo anterior deve vir do mês anterior, nunca da aba substituída.
+    const anteriores = abas.filter(function (a) { return mesDaAba(a.nome) === (mes === 1 ? 12 : mes - 1); });
+    if (anteriores.length) {
+      modelo = anteriores[anteriores.length - 1];
+      xmlModelo = await lerTexto(modelo.caminho);
+      folhaModelo = abrirFolha(analisar(parser, xmlModelo, modelo.caminho));
+      layout = mapearLayout(folhaModelo, sst);
+    } else if (mesDaAba(modelo.nome) === mes) {
+      throw new Error('Não foi localizada a aba do mês anterior para recriar a competência sem usar o próprio saldo como base.');
+    }
+
+    const porFilial = {};
+    grupo.forEach(function (p) { if (p.ano === ano && p.mes === mes) porFilial[p.filial] = p; });
+
+    anota("Aba modelo: “" + modelo.nome + "”  ·  competência processada: " + String(mes).padStart(2, "0") + "/" + ano);
+    anota("Filiais no layout: " + Object.keys(layout.filiais).map(function (f) {
+      return f + " → " + letraColuna(layout.filiais[f]);
+    }).join("   "));
+
+    const nomeNova = nomeNovaAba(modelo.nome, mes);
+    const abaSubstituida = abas.find(function (a) { return a.nome.toLowerCase() === nomeNova.toLowerCase(); });
+
+    /* --- nova folha --- */
+    const folhaNova = abrirFolha(analisar(parser, xmlModelo, modelo.caminho));
+
+    // coluna G religada à aba anterior
+    let religadas = 0;
+    folhaNova.todasCelulas().forEach(function (cel, k) {
+      const p = k.split(":");
+      if (+p[1] !== 7) return;
+      const l = +p[0];
+      if (l === 1) return;
+      const f = cel.getElementsByTagName("f")[0];
+      if (!f || f.textContent.indexOf("!") < 0) return;
+      const novo = f.textContent.replace(/'[^']*'!/g, "'" + modelo.nome + "'!");
+      if (novo !== f.textContent) { f.textContent = novo; religadas++; }
+    });
+    const rotuloG1 = folhaModelo.texto(1, 7, sst);
+    if (rotuloG1 && /\d{1,2}\s*$/.test(rotuloG1)) {
+      const mesAnterior = mesDaAba(modelo.nome);
+      if (mesAnterior !== null) {
+        folhaNova.gravarTexto(1, 7, rotuloG1.replace(/\d{1,2}(\s*)$/, String(mesAnterior).padStart(2, "0") + "$1"));
+      }
+    }
+    anota("Coluna G religada a “" + modelo.nome + "” (" + religadas + " fórmulas) e rótulo de G1 atualizado.");
+
+    // coluna Diferença (I) com valor fixo volta a ser fórmula
+    const corrigidas = [];
+    for (let l = 1; l <= 40; l++) {
+      const h = folhaNova.formula(l, 8);
+      if (!h) continue;
+      if (h.replace(/\s/g, "") !== "C" + l + "=G" + l) continue;
+      if (folhaNova.formula(l, 9)) continue;
+      folhaNova.gravarFormula(l, 9, "C" + l + "-G" + l);
+      corrigidas.push("I" + l);
+    }
+    if (corrigidas.length) anota("Coluna “Diferença” devolvida à fórmula em: " + corrigidas.join(", "));
+
+    // lançamento dos valores
+    const pendentes = [], divergencias = [];
+    const ordemFiliais = Object.keys(layout.filiais).map(Number).sort(function (a, b) {
+      return layout.filiais[a] - layout.filiais[b];
+    });
+    ordemFiliais.forEach(function (filial) {
+      const colIni = layout.filiais[filial];
+      const dados = porFilial[filial];
+      const saldoAnteriorAba = [];
+      for (let i = 0; i < 7; i++) saldoAnteriorAba.push(folhaModelo.numero(layout.linhas.saldo_atual, colIni + i) || 0);
+
+      if (!dados) {
+        pendentes.push(filial);
+        CHAVES.forEach(function (chave) {
+          const l = layout.linhas[chave];
+          for (let i = 0; i < 7; i++) {
+            const v = (chave === "saldo_anterior" || chave === "saldo_atual") ? saldoAnteriorAba[i] : 0;
+            folhaNova.gravarNumero(l, colIni + i, v);
+          }
+        });
+        anota("Filial " + filial + ": sem PDF de " + String(mes).padStart(2, "0") + "/" + ano +
+          " — saldo anterior transportado e movimento zerado.");
+        alertas.push({
+          tipo: "pendencia", filial: filial,
+          texto: "Filial " + filial + " sem PDF da competência: o saldo anterior foi transportado e o movimento ficou zerado.",
+        });
+        return;
+      }
+
+      CHAVES.forEach(function (chave) {
+        const l = layout.linhas[chave];
+        dados.valores[chave].forEach(function (v, i) { folhaNova.gravarNumero(l, colIni + i, v); });
+      });
+      anota("Filial " + filial + ": " + dados.arquivo + " → " + letraColuna(colIni) + ":" + letraColuna(colIni + 6) +
+        "  (saldo atual " + fmtBr(dados.valores.saldo_atual[6]) + ")");
+
+      const novo = dados.valores.saldo_anterior[6];
+      const velho = saldoAnteriorAba[6];
+      if (Math.abs(novo - velho) > 0.01) {
+        divergencias.push({ filial: filial, anterior: velho, pdf: novo, dif: novo - velho });
+      }
+    });
+
+    divergencias.forEach(function (d) {
+      anota("[conferir] Filial " + d.filial + ": saldo anterior do PDF " + fmtBr(d.pdf) +
+        " ≠ saldo final da aba anterior " + fmtBr(d.anterior) + "  (diferença " + fmtBr(d.dif) + ")");
+      alertas.push({
+        tipo: "divergencia", filial: d.filial,
+        texto: "Filial " + d.filial + ": a amarração não fecha. Saldo final de “" + modelo.nome + "” " +
+          fmtBr(d.anterior) + " × saldo anterior do PDF " + fmtBr(d.pdf) + " — diferença de " + fmtBr(d.dif) + ".",
+      });
+    });
+
+    // observações
+    const notas = [];
+    if (pendentes.length) {
+      notas.push(String(mes).padStart(2, "0") + "/" + ano + ": sem PDF da(s) filial(is) " + pendentes.join(", ") +
+        " — saldo anterior transportado e movimento zerado");
+    }
+    if (divergencias.length) {
+      notas.push("conferir amarração: " + divergencias.map(function (d) {
+        return "filial " + d.filial + " dif. " + fmtBr(d.dif);
+      }).join(", "));
+    }
+    if (notas.length && layout.colObs) {
+      const linhasBloco = Object.keys(layout.blocoContabil).map(function (f) { return layout.blocoContabil[f]; });
+      const linhaNota = linhasBloco.length ? Math.min.apply(null, linhasBloco) : 3;
+      folhaNova.gravarTexto(linhaNota, layout.colObs, notas.join(" | "));
+      anota("Observação registrada em " + letraColuna(layout.colObs) + linhaNota + ".");
+    }
+
+    const foraDeCompetencia = grupo.filter(function (p) { return p.ano !== ano || p.mes !== mes; });
+    foraDeCompetencia.forEach(function (p) {
+      anota("[ignorado] " + p.arquivo + " é da competência " + String(p.mes).padStart(2, "0") + "/" + p.ano + ".");
+      alertas.push({
+        tipo: "competencia", filial: p.filial,
+        texto: p.arquivo + " é de " + String(p.mes).padStart(2, "0") + "/" + p.ano +
+          ", diferente do fechamento de " + String(mes).padStart(2, "0") + "/" + ano + ". Não foi lançado.",
+      });
+    });
+    const extras = Object.keys(porFilial).map(Number).filter(function (f) { return !layout.filiais[f]; });
+    extras.forEach(function (f) {
+      anota("[ignorado] filial " + f + " não existe no layout desta planilha.");
+      alertas.push({ tipo: "extra", filial: f, texto: "A filial " + f + " não tem coluna nesta planilha, então não foi lançada." });
+    });
+
+    folhaNova.limparCacheDeFormulas();
+
+    /* --- grava a nova aba dentro do arquivo --- */
+    let idx = 1;
+    while (zip.file("xl/worksheets/sheet" + idx + ".xml")) idx++;
+    const caminhoNovo = abaSubstituida ? abaSubstituida.caminho : "xl/worksheets/sheet" + idx + ".xml";
+    // Recria o conteúdo no mesmo endereço, mantendo válidas as referências das demais abas.
+    zip.file(caminhoNovo, serializar(ser, folhaNova.doc));
+
+    const relsModelo = "xl/worksheets/_rels/" + modelo.caminho.split("/").pop() + ".rels";
+    const relsDestino = "xl/worksheets/_rels/" + caminhoNovo.split('/').pop() + '.rels';
+    if (zip.file(relsModelo)) zip.file(relsDestino, await lerTexto(relsModelo));
+    else if (zip.file(relsDestino)) zip.remove(relsDestino);
+
+    let maxRid = 0;
+    Object.keys(rels).forEach(function (id) {
+      const m = /^rId(\d+)$/.exec(id);
+      if (m) maxRid = Math.max(maxRid, +m[1]);
+    });
+    const novoRid = "rId" + (maxRid + 1);
+    const relNovo = relsDoc.createElementNS(relsDoc.documentElement.namespaceURI, "Relationship");
+    relNovo.setAttribute("Id", novoRid);
+    relNovo.setAttribute("Type", NS_REL + "/worksheet");
+    relNovo.setAttribute("Target", "worksheets/sheet" + idx + ".xml");
+    if (!abaSubstituida) relsDoc.documentElement.appendChild(relNovo);
+
+    let maxSheetId = 0;
+    abas.forEach(function (a) { maxSheetId = Math.max(maxSheetId, a.sheetId); });
+    const sheetsEl = wbDoc.getElementsByTagName("sheets")[0];
+    const novaAbaEl = wbDoc.createElementNS(wbDoc.documentElement.namespaceURI, "sheet");
+    novaAbaEl.setAttribute("name", nomeNova);
+    novaAbaEl.setAttribute("sheetId", String(maxSheetId + 1));
+    novaAbaEl.setAttributeNS(NS_REL, "r:id", novoRid);
+    const ordemAnterior = Array.from(sheetsEl.getElementsByTagName('sheet'));
+    const abaGerada = abaSubstituida ? abaSubstituida.el : novaAbaEl;
+    abaGerada.removeAttribute('state');
+    // A aba recriada acompanha o mês-base, independentemente da posição antiga.
+    sheetsEl.insertBefore(abaGerada, modelo.el.nextSibling);
+    const ordemNova = Array.from(sheetsEl.getElementsByTagName('sheet'));
+    const novoIndice = function (indice) { return ordemNova.indexOf(ordemAnterior[Number(indice)]); };
+    // Nomes locais (áreas de impressão etc.) usam a posição da aba, não seu sheetId.
+    Array.from(wbDoc.getElementsByTagName('definedName')).forEach(function (nome) {
+      if (!nome.hasAttribute('localSheetId')) return;
+      const indice = novoIndice(nome.getAttribute('localSheetId'));
+      if (indice >= 0) nome.setAttribute('localSheetId', String(indice));
+    });
+    Array.from(wbDoc.getElementsByTagName('workbookView')).forEach(function (vista) {
+      if (vista.hasAttribute('firstSheet')) {
+        const indice = novoIndice(vista.getAttribute('firstSheet'));
+        if (indice >= 0) vista.setAttribute('firstSheet', String(indice));
+      }
+      vista.setAttribute('activeTab', String(ordemNova.indexOf(abaGerada)));
+    });
+
+    // recalcular tudo ao abrir
+    let calcPr = wbDoc.getElementsByTagName("calcPr")[0];
+    if (!calcPr) {
+      calcPr = wbDoc.createElementNS(wbDoc.documentElement.namespaceURI, "calcPr");
+      wbDoc.documentElement.appendChild(calcPr);
+    }
+    calcPr.setAttribute("fullCalcOnLoad", "1");
+
+    // content types
+    const ctDoc = analisar(parser, await lerTexto("[Content_Types].xml"), "[Content_Types].xml");
+    const ov = ctDoc.createElementNS(NS_CT, "Override");
+    ov.setAttribute("PartName", "/" + caminhoNovo);
+    ov.setAttribute("ContentType", "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml");
+    if (!abaSubstituida) ctDoc.documentElement.appendChild(ov);
+
+    // a cadeia de cálculo antiga é descartada; o Excel refaz sozinho
+    if (zip.file("xl/calcChain.xml")) {
+      zip.remove("xl/calcChain.xml");
+      const ovs = ctDoc.getElementsByTagName("Override");
+      for (let i = ovs.length - 1; i >= 0; i--) {
+        if (ovs[i].getAttribute("PartName") === "/xl/calcChain.xml") ovs[i].parentNode.removeChild(ovs[i]);
+      }
+    }
+    for (let i = relEls.length - 1; i >= 0; i--) {
+      if ((relEls[i].getAttribute('Type') || '').endsWith('/calcChain')) relEls[i].parentNode.removeChild(relEls[i]);
+    }
+
+    zip.file("xl/workbook.xml", serializar(ser, wbDoc));
+    zip.file("xl/_rels/workbook.xml.rels", serializar(ser, relsDoc));
+    zip.file("[Content_Types].xml", serializar(ser, ctDoc));
+
+    anota((abaSubstituida ? 'Aba existente substituída: “' : 'Nova aba “') + nomeNova + "” criada a partir de “" + modelo.nome + "”.");
+
+    return {
+      zip: zip,
+      tipo: layout.tipo,
+      mes: mes,
+      ano: ano,
+      nomeAba: nomeNova,
+      nomeAbaAnterior: modelo.nome,
+      nomeArquivo: nomeArquivoSaida(layout.tipo, mes, ano),
+      layout: layout,
+      registro: registro,
+      alertas: alertas,
+      lancadas: ordemFiliais.filter(function (f) { return !!porFilial[f]; }),
+      pendentes: pendentes,
+      divergencias: divergencias,
+      resumo: ordemFiliais.map(function (filial) {
+        const colIni = layout.filiais[filial];
+        const dados = porFilial[filial];
+        const anteriorAba = folhaModelo.numero(layout.linhas.saldo_atual, colIni + 6) || 0;
+        if (!dados) {
+          return {
+            filial: filial, temPdf: false, anterior: anteriorAba, provisionado: 0,
+            baixas: 0, atual: anteriorAba, ok: true,
+          };
+        }
+        const v = dados.valores;
+        const baixas = v.pago_gozadas[6] + v.adiant_indenizadas[6] + v.estorno[6] + v.valor_a_transferir[6];
+        return {
+          filial: filial, temPdf: true, anterior: anteriorAba,
+          anteriorPdf: v.saldo_anterior[6], provisionado: v.provisionado_mes[6],
+          baixas: baixas, atual: v.saldo_atual[6],
+          ok: Math.abs(v.saldo_anterior[6] - anteriorAba) <= 0.01,
+        };
+      }),
+    };
+  }
+
+  raiz.NucleoProvisoes = {
+    semAcento: semAcento,
+    chaveRotulo: chaveRotulo,
+    numBr: numBr,
+    fmtBr: fmtBr,
+    CHAVES: CHAVES,
+    ROTULO_LEGIVEL: ROTULO_LEGIVEL,
+    linhasDeItens: linhasDeItens,
+    interpretarPagina: interpretarPagina,
+    letraColuna: letraColuna,
+    processarPlanilha: processarPlanilha,
+    nomeArquivoSaida: nomeArquivoSaida,
+  };
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+(function () {
+  "use strict";
+  const N = window.NucleoProvisoes;
+  const $ = function (id) { return document.getElementById(id); };
+
+  const estado = { pdfs: [], planilhas: [], processando: false };
+
+  /* ---------- utilidades de tela ---------- */
+
+  function mes2(m) { return String(m).padStart(2, "0"); }
+
+  function ligarZona(zonaId, entradaId, aoReceber, filtro) {
+    const zona = $(zonaId), entrada = $(entradaId);
+    zona.addEventListener("click", function () { entrada.click(); });
+    zona.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); entrada.click(); }
+    });
+    entrada.addEventListener("change", function () {
+      aoReceber(Array.prototype.slice.call(entrada.files).filter(filtro));
+      entrada.value = "";
+    });
+    ["dragenter", "dragover"].forEach(function (ev) {
+      zona.addEventListener(ev, function (e) { e.preventDefault(); zona.classList.add("sobre"); });
+    });
+    ["dragleave", "drop"].forEach(function (ev) {
+      zona.addEventListener(ev, function (e) { e.preventDefault(); zona.classList.remove("sobre"); });
+    });
+    zona.addEventListener("drop", function (e) {
+      const arquivos = Array.prototype.slice.call(e.dataTransfer.files).filter(filtro);
+      aoReceber(arquivos);
+    });
+  }
+
+  function ehPdf(f) { return /\.pdf$/i.test(f.name); }
+  function ehXlsx(f) { return /\.xlsx$/i.test(f.name); }
+
+  function atualizarBotao() {
+    $("btn-processar").disabled = estado.processando ||
+      !estado.pdfs.some(function (p) { return !p.erro; }) ||
+      !estado.planilhas.length;
+  }
+
+  function anunciar(t) { $("andamento").textContent = t || ""; }
+
+  /* ---------- leitura dos PDFs ---------- */
+
+  async function receberPdfs(arquivos) {
+    if (!arquivos.length) return;
+    if (!window.pdfjsLib) {
+      anunciar("A biblioteca de leitura de PDF não carregou. Verifique a conexão e recarregue a página.");
+      return;
+    }
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+    for (const arquivo of arquivos) {
+      if (estado.pdfs.some(function (p) { return p.nome === arquivo.name; })) continue;
+      const item = { nome: arquivo.name, lendo: true };
+      estado.pdfs.push(item);
+      desenharPdfs();
+      try {
+        const buffer = await arquivo.arrayBuffer();
+        const doc = await pdfjsLib.getDocument({ data: new Uint8Array(buffer), useSystemFonts: false }).promise;
+        const pagina = await doc.getPage(doc.numPages);
+        const conteudo = await pagina.getTextContent();
+        const dados = N.interpretarPagina(N.linhasDeItens(conteudo.items), arquivo.name);
+        Object.assign(item, dados, { lendo: false });
+      } catch (e) {
+        item.lendo = false;
+        item.erro = (e && e.message) ? e.message : "não consegui ler este arquivo";
+      }
+      desenharPdfs();
+      atualizarBotao();
+    }
+  }
+
+  function desenharPdfs() {
+    const ul = $("lista-pdfs");
+    ul.innerHTML = "";
+    estado.pdfs.forEach(function (p) {
+      const li = document.createElement("li");
+      const marca = document.createElement("span");
+      marca.className = "marca " + (p.erro ? "erro" : "ok");
+      marca.textContent = p.lendo ? "·" : (p.erro ? "✗" : "✓");
+      const nome = document.createElement("span");
+      nome.className = "arq";
+      nome.textContent = p.nome;
+      const meta = document.createElement("span");
+      meta.className = "meta";
+      if (p.lendo) meta.textContent = "lendo…";
+      else if (p.erro) { meta.classList.add("erro"); meta.textContent = p.erro; }
+      else meta.textContent = "filial " + p.filial + " · " +
+        (p.tipo === "13" ? "13º" : "férias") + " · " + mes2(p.mes) + "/" + p.ano +
+        " · saldo " + N.fmtBr(p.valores.saldo_atual[6]);
+      li.appendChild(marca); li.appendChild(nome); li.appendChild(meta);
+      ul.appendChild(li);
+    });
+  }
+
+  /* ---------- leitura das planilhas ---------- */
+
+  async function receberPlanilhas(arquivos) {
+    for (const arquivo of arquivos) {
+      if (estado.planilhas.some(function (p) { return p.nome === arquivo.name; })) continue;
+      const item = { nome: arquivo.name };
+      try {
+        item.buffer = await arquivo.arrayBuffer();
+        const zip = await JSZip.loadAsync(item.buffer);
+        if (!zip.file("xl/workbook.xml")) throw new Error("não parece um .xlsx válido");
+      } catch (e) {
+        item.erro = (e && e.message) ? e.message : "não consegui abrir";
+      }
+      estado.planilhas.push(item);
+      desenharPlanilhas();
+      atualizarBotao();
+    }
+  }
+
+  function desenharPlanilhas() {
+    const ul = $("lista-xlsx");
+    ul.innerHTML = "";
+    estado.planilhas.forEach(function (p) {
+      const li = document.createElement("li");
+      const marca = document.createElement("span");
+      marca.className = "marca " + (p.erro ? "erro" : "ok");
+      marca.textContent = p.erro ? "✗" : "✓";
+      const nome = document.createElement("span");
+      nome.className = "arq";
+      nome.textContent = p.nome;
+      const meta = document.createElement("span");
+      meta.className = "meta";
+      if (p.erro) meta.classList.add("erro");
+      meta.textContent = p.erro || "pronta";
+      li.appendChild(marca); li.appendChild(nome); li.appendChild(meta);
+      ul.appendChild(li);
+    });
+  }
+
+  /* ---------- processamento ---------- */
+
+  async function processar() {
+    if (estado.processando) return;
+    estado.processando = true;
+    atualizarBotao();
+    const alvo = $("resultado");
+    alvo.innerHTML = "";
+    alvo.classList.remove("visivel");
+
+    const pdfs = estado.pdfs.filter(function (p) { return !p.erro && !p.lendo; });
+    const resultados = [];
+
+    for (const planilha of estado.planilhas) {
+      if (planilha.erro) continue;
+      anunciar("Processando " + planilha.nome + "…");
+      try {
+        const zip = await JSZip.loadAsync(planilha.buffer);
+        const r = await N.processarPlanilha(zip, pdfs, {
+          DOMParser: DOMParser, XMLSerializer: XMLSerializer,
+        });
+        r.blob = await r.zip.generateAsync({
+          type: "blob",
+          mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          compression: "DEFLATE",
+        });
+        r.origem = planilha.nome;
+        resultados.push(r);
+      } catch (e) {
+        resultados.push({ origem: planilha.nome, falha: (e && e.message) ? e.message : String(e) });
+      }
+    }
+
+    anunciar("");
+    estado.processando = false;
+    atualizarBotao();
+    desenharResultado(resultados);
+  }
+
+  /* ---------- desenho do resultado ---------- */
+
+  function tique(ok) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 40 28");
+    svg.setAttribute("class", "tique " + (ok ? "ok" : "falha"));
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", ok ? "amarração confere" : "amarração não fecha");
+    const d = ok ? "M3 15 L14 24 L37 4" : "M6 5 L34 24 M34 5 L6 24";
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", d);
+    svg.appendChild(p);
+    return svg;
+  }
+
+  function desenharResultado(resultados) {
+    const alvo = $("resultado");
+    alvo.classList.add("visivel");
+
+    const h = document.createElement("h2");
+    h.className = "bloco-titulo";
+    h.textContent = "Amarração dos saldos";
+    const leg = document.createElement("p");
+    leg.className = "bloco-legenda";
+    leg.textContent = "Cada linha lê a mesma coisa que o razão: o saldo que veio do mês anterior, " +
+      "o que foi provisionado, o que foi baixado e o saldo que fica. O tique azul confirma que o " +
+      "saldo anterior do PDF bate com o saldo final da aba anterior.";
+    alvo.appendChild(h); alvo.appendChild(leg);
+
+    let registroCompleto = [];
+
+    resultados.forEach(function (r) {
+      const cx = document.createElement("section");
+      cx.className = "planilha";
+
+      const cab = document.createElement("div");
+      cab.className = "planilha-cab";
+      const nome = document.createElement("span");
+      nome.className = "planilha-nome";
+      const aba = document.createElement("span");
+      aba.className = "planilha-aba";
+
+      if (r.falha) {
+        nome.textContent = r.origem;
+        aba.innerHTML = '<span style="color:var(--vermelho)">não foi possível processar</span>';
+        cab.appendChild(nome); cab.appendChild(aba);
+        cx.appendChild(cab);
+        const corpoFalha = document.createElement("div");
+        corpoFalha.className = "planilha-corpo";
+        const p = document.createElement("p");
+        p.className = "bloco-legenda";
+        p.style.color = "var(--vermelho)";
+        p.style.margin = "0";
+        p.textContent = r.falha;
+        corpoFalha.appendChild(p);
+        cx.appendChild(corpoFalha);
+        alvo.appendChild(cx);
+        return;
+      }
+
+      nome.textContent = (r.tipo === "13" ? "13º salário" : "Férias") + " · " + mes2(r.mes) + "/" + r.ano;
+      aba.textContent = "aba “" + r.nomeAba + "” criada a partir de “" + r.nomeAbaAnterior + "”";
+      cab.appendChild(nome); cab.appendChild(aba);
+      cx.appendChild(cab);
+
+      const corpo_cx = document.createElement("div");
+      corpo_cx.className = "planilha-corpo";
+      cx.appendChild(corpo_cx);
+
+      const tabela = document.createElement("table");
+      tabela.className = "razao";
+      const mesAnt = r.nomeAbaAnterior.replace(/^\D+/, "");
+      tabela.innerHTML =
+        "<thead><tr>" +
+        "<th>Filial</th>" +
+        "<th>Saldo " + mesAnt + "</th>" +
+        "<th class='esconde-mobile'>Provisionado</th>" +
+        "<th class='esconde-mobile'>Baixas</th>" +
+        "<th>Saldo " + mes2(r.mes) + "</th>" +
+        "<th>Amarração</th>" +
+        "</tr></thead>";
+      const corpo = document.createElement("tbody");
+      let tAnt = 0, tProv = 0, tBaixa = 0, tAtual = 0;
+
+      r.resumo.forEach(function (s) {
+        tAnt += s.anterior; tProv += s.provisionado; tBaixa += s.baixas; tAtual += s.atual;
+        const tr = document.createElement("tr");
+        const td = function (txt, cls) {
+          const c = document.createElement("td");
+          if (cls) c.className = cls;
+          if (typeof txt === "string") c.textContent = txt; else c.appendChild(txt);
+          return c;
+        };
+        tr.appendChild(td(String(s.filial), "filial"));
+        tr.appendChild(td(N.fmtBr(s.anterior)));
+        const prov = document.createElement("td");
+        prov.className = "movimento esconde-mobile";
+        prov.innerHTML = s.temPdf ? '<span class="mais">+' + N.fmtBr(s.provisionado) + "</span>" :
+          '<span class="sem-pdf">sem PDF</span>';
+        tr.appendChild(prov);
+        const baixa = document.createElement("td");
+        baixa.className = "movimento esconde-mobile";
+        baixa.innerHTML = s.temPdf ? '<span class="menos">−' + N.fmtBr(s.baixas) + "</span>" : "—";
+        tr.appendChild(baixa);
+        tr.appendChild(td(N.fmtBr(s.atual)));
+        const marca = document.createElement("td");
+        if (s.temPdf) marca.appendChild(tique(s.ok));
+        else marca.textContent = "—";
+        tr.appendChild(marca);
+        corpo.appendChild(tr);
+      });
+      tabela.appendChild(corpo);
+
+      const rodape = document.createElement("tfoot");
+      rodape.innerHTML = "<tr><td>Total</td><td>" + N.fmtBr(tAnt) + "</td>" +
+        "<td class='esconde-mobile movimento'><span class='mais'>+" + N.fmtBr(tProv) + "</span></td>" +
+        "<td class='esconde-mobile movimento'><span class='menos'>−" + N.fmtBr(tBaixa) + "</span></td>" +
+        "<td>" + N.fmtBr(tAtual) + "</td><td></td></tr>";
+      tabela.appendChild(rodape);
+      corpo_cx.appendChild(tabela);
+
+      if (r.alertas.length) {
+        const ul = document.createElement("ul");
+        ul.className = "ressalvas";
+        r.alertas.forEach(function (a) {
+          const li = document.createElement("li");
+          if (a.tipo !== "divergencia") li.className = "aviso";
+          const rotulo = document.createElement("b");
+          rotulo.textContent = (a.tipo === "divergencia" ? "Não fecha" :
+            a.tipo === "pendencia" ? "Falta PDF" :
+            a.tipo === "competencia" ? "Outra competência" : "Fora do layout") + ". ";
+          li.appendChild(rotulo);
+          li.appendChild(document.createTextNode(a.texto));
+          ul.appendChild(li);
+        });
+        corpo_cx.appendChild(ul);
+      }
+
+      const baixar = document.createElement("div");
+      baixar.className = "baixar";
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(r.blob);
+      link.download = r.nomeArquivo;
+      link.textContent = "Baixar " + r.nomeArquivo;
+      baixar.appendChild(link);
+      corpo_cx.appendChild(baixar);
+
+      const det = document.createElement("details");
+      const sum = document.createElement("summary");
+      sum.textContent = "Registro do processamento";
+      const pre = document.createElement("pre");
+      pre.className = "registro";
+      pre.textContent = r.registro.join("\n");
+      det.appendChild(sum); det.appendChild(pre);
+      corpo_cx.appendChild(det);
+
+      registroCompleto.push("=== " + r.origem + " → " + r.nomeArquivo);
+      registroCompleto = registroCompleto.concat(r.registro.map(function (l) { return "  " + l; }), "");
+
+      alvo.appendChild(cx);
+    });
+
+    if (registroCompleto.length) {
+      const rodape = document.createElement("div");
+      rodape.className = "baixar";
+      rodape.style.marginBottom = "1rem";
+      const cabecalho = ["Fechamento de provisões — " + new Date().toLocaleString("pt-BR"), ""];
+      const pdfsLidos = estado.pdfs.filter(function (p) { return !p.erro; }).map(function (p) {
+        return "  " + p.nome + ": filial " + p.filial + " · " + (p.tipo === "13" ? "13º" : "férias") +
+          " · " + mes2(p.mes) + "/" + p.ano;
+      });
+      const txt = cabecalho.concat(["PDFs lidos: " + pdfsLidos.length], pdfsLidos, [""], registroCompleto).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain;charset=utf-8" }));
+      a.download = "registro_do_fechamento.txt";
+      a.textContent = "Baixar o registro em texto";
+      rodape.appendChild(a);
+      alvo.appendChild(rodape);
+    }
+
+    const suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    alvo.scrollIntoView({ behavior: suave ? "smooth" : "auto", block: "start" });
+  }
+
+  /* ---------- ligações ---------- */
+
+  ligarZona("zona-pdfs", "entrada-pdfs", receberPdfs, ehPdf);
+  ligarZona("zona-xlsx", "entrada-xlsx", receberPlanilhas, ehXlsx);
+  $("btn-processar").addEventListener("click", processar);
+
+  window.addEventListener("load", function () {
+    if (!window.JSZip || !window.pdfjsLib) {
+      anunciar("As bibliotecas de leitura não carregaram. Abra com internet e recarregue a página.");
+    }
+  });
+})();
+</script>
+<script>
+/* Ponte da Central da Folha: encaminha arquivos aos controles já existentes. */
+window.addEventListener('message', function(event){
+  if(event.source !== window.parent || !event.data) return;
+  if(event.data.type === 'orbis-collect'){
+    const pdfs=document.querySelectorAll('#lista-pdfs li').length,planilhas=document.querySelectorAll('#lista-xlsx li').length;
+    const erros=document.querySelectorAll('#lista-pdfs .erro,#lista-xlsx .erro,#resultado .falha,#resultado .tique.falha').length;
+    const resultados=document.querySelectorAll('#resultado .planilha').length,issues=[];
+    if(erros)issues.push(erros+' erro(s) ou amarração(ões) divergente(s)');if(pdfs&&!resultados)issues.push('arquivos carregados, mas o processamento final ainda não foi gerado');
+    window.parent.postMessage({type:'orbis-summary',module:'provisoes',summary:{status:!pdfs&&!planilhas?'empty':(issues.length?'attention':'ok'),metrics:[['PDFs',pdfs],['Planilhas',planilhas],['Resultados',resultados]],issues,updatedAt:new Date().toISOString()}},'*');return;
+  }
+  if(event.data.type !== 'orbis-files') return;
+  (event.data.items || []).forEach(function(item){
+    const input=document.getElementById(item.inputId); if(!input || !item.files?.length) return;
+    const dt=new DataTransfer(); item.files.forEach(function(file){dt.items.add(file)});
+    input.files=dt.files; input.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+  if(event.data.autoRun){let tries=0;const timer=setInterval(function(){const b=document.getElementById('btn-processar');if(b&&!b.disabled){clearInterval(timer);b.click()}else if(++tries>240)clearInterval(timer)},250)}
+  window.parent.postMessage({type:'orbis-received',module:'provisoes'},'*');
+});
+window.parent!==window && window.parent.postMessage({type:'orbis-ready',module:'provisoes'},'*');
+</script>
+</body>
+</html>

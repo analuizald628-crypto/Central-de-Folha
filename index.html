@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Central da Folha · ORBIS</title>
+  <style>
+    :root{--navy:#14213d;--blue:#2563eb;--green:#15803d;--bg:#f4f7fb;--line:#dbe3ee;--muted:#64748b}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:#172033;font:14px/1.45 Inter,Segoe UI,Arial,sans-serif}
+    header{height:64px;display:flex;align-items:center;gap:18px;padding:0 22px;background:var(--navy);color:#fff}
+    header h1{font-size:18px;margin:0} header p{margin:0;color:#cbd5e1;font-size:12px}
+    .layout{display:grid;grid-template-columns:300px minmax(0,1fr);height:calc(100vh - 64px)}
+    aside{background:#fff;border-right:1px solid var(--line);padding:18px;overflow:auto}
+    .eyebrow{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+    .step{width:100%;display:grid;grid-template-columns:30px 1fr 20px;gap:9px;align-items:center;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 9px;cursor:pointer;color:inherit}
+    .step:hover{border-color:#93b4f5}.step.active{border-color:var(--blue);box-shadow:0 0 0 2px #dbeafe}.step.done{border-color:#a7d7b4;background:#f3fbf5}
+    .num{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#e8eef7;font-weight:800}.active .num{background:var(--blue);color:#fff}.done .num{background:var(--green);color:#fff}
+    .step strong{display:block;font-size:13px}.step small{display:block;color:var(--muted);margin-top:2px}.check{font-weight:900;color:var(--green)}
+    .progress{height:7px;background:#e8eef7;border-radius:8px;overflow:hidden;margin:15px 0 6px}.progress span{display:block;height:100%;background:var(--green);transition:width .25s}
+    .progress-label{font-size:12px;color:var(--muted);margin-bottom:16px}
+    .actions{display:grid;gap:8px}.actions button{border:0;border-radius:9px;padding:10px 12px;font-weight:750;cursor:pointer}.primary{background:var(--blue);color:#fff}.secondary{background:#e8eef7;color:#24324a}.success{background:var(--green);color:#fff}
+    .note{margin-top:16px;padding:11px;border-radius:9px;background:#fff7df;color:#755600;font-size:12px}
+    main{min-width:0;display:flex;flex-direction:column}.toolbar{height:54px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 16px;gap:12px}
+    .toolbar strong{font-size:15px}.toolbar span{color:var(--muted);font-size:12px}.toolbar button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 11px;cursor:pointer}
+    iframe{width:100%;height:calc(100vh - 118px);border:0;background:#fff}
+    .welcome{height:100%;overflow:auto;padding:26px}.card{max-width:980px;margin:auto;background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:0 12px 35px #20325012}.card h2{margin:0 0 7px;font-size:25px}.card>p{color:var(--muted);margin-top:0}
+    .context{display:grid;grid-template-columns:1fr 180px 160px;gap:12px;margin:20px 0}.field label,.upload label{display:block;font-size:12px;font-weight:750;margin-bottom:5px}.field input{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}
+    .uploads{display:grid;grid-template-columns:1fr 1fr;gap:12px}.upload{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fafcff}.upload h3{font-size:14px;margin:0 0 10px;color:var(--navy)}.upload input{width:100%;font-size:12px}.file-status{min-height:18px;margin-top:7px;color:var(--muted);font-size:11px}.file-status.ready{color:var(--green);font-weight:700}
+    .desk-actions{display:flex;align-items:center;gap:10px;margin-top:18px}.desk-actions button{border:0;border-radius:9px;padding:11px 15px;font-weight:750;cursor:pointer}.desk-actions span{font-size:12px;color:var(--muted)}
+    .transfer{color:var(--blue)!important;font-weight:700}
+    .summary-view{height:100%;overflow:auto;padding:26px}.summary-wrap{max-width:980px;margin:auto}.summary-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:18px}.summary-head h2{margin:0 0 5px;font-size:25px}.summary-head p{margin:0;color:var(--muted)}
+    .overall{padding:12px 15px;border-radius:11px;font-weight:800;white-space:nowrap}.overall.ok{background:#eaf8ee;color:#166534}.overall.attention{background:#fff3dc;color:#92400e}.overall.empty{background:#eef2f7;color:#475569}.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .summary-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:17px}.summary-card.attention{border-left:5px solid #d97706}.summary-card.ok{border-left:5px solid var(--green)}.summary-card.empty{border-left:5px solid #94a3b8}.summary-card h3{margin:0;font-size:15px}.summary-status{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}.summary-status.ok{color:var(--green)}.summary-status.attention{color:#b45309}.summary-status.empty{color:var(--muted)}
+    .sankhya-box{margin-top:15px;border:2px solid var(--navy);background:#fff;border-radius:14px;padding:19px}.sankhya-box h3{margin:0 0 5px}.sankhya-box p{margin:4px 0;color:var(--muted);font-size:12px}.sankhya-ready{color:var(--green)!important;font-weight:800}.sankhya-blocked{color:#b45309!important;font-weight:750}.sankhya-box button{margin-top:12px;border:0;border-radius:9px;padding:11px 15px;background:var(--navy);color:#fff;font-weight:800;cursor:pointer}.sankhya-box button:disabled{background:#94a3b8;cursor:not-allowed}
+    .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:13px 0}.metric{background:#f5f8fc;border-radius:8px;padding:9px}.metric b{display:block;font-size:18px}.metric span{display:block;color:var(--muted);font-size:10px}.issues{margin:8px 0 0;padding-left:18px;color:#8a3b12;font-size:12px}.no-issues{color:var(--green);font-size:12px}.approval{margin-top:15px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:17px;display:flex;justify-content:space-between;align-items:center;gap:14px}.approval p{margin:3px 0;color:var(--muted);font-size:12px}.approval-actions{display:flex;gap:8px}.approval-actions button{border:0;border-radius:9px;padding:10px 13px;font-weight:750;cursor:pointer}
+    @media(max-width:800px){.layout{grid-template-columns:1fr;height:auto}aside{border-right:0}.layout main{height:85vh}iframe{height:calc(85vh - 54px)}.uploads,.context,.summary-grid{grid-template-columns:1fr}.summary-head,.approval{display:block}.approval-actions{margin-top:12px}}
+  </style>
+</head>
+<body>
+  <header><div><h1>Central da Folha · ORBIS</h1><p>Execução guiada, conferência e validação mensal</p></div></header>
+  <div class="layout">
+    <aside>
+      <div class="eyebrow">Fluxo da competência</div>
+      <div id="steps"></div>
+      <div class="progress"><span id="bar"></span></div>
+      <div class="progress-label" id="progressText"></div>
+      <div class="actions">
+        <button class="primary" id="start">Iniciar fluxo</button>
+        <button class="success" id="complete">Concluir etapa e avançar</button>
+        <button class="secondary" id="summaryBtn">Painel final de validação</button>
+        <button class="secondary" onclick="window.open('FOLHA_TXT_Unificador.html','_blank')">Unificar TXTs Folha + Encargos</button>
+        <button class="secondary" id="reset">Reiniciar acompanhamento</button>
+      </div>
+      <div class="note">Os cálculos originais foram preservados. A central apenas guarda e encaminha os arquivos selecionados para cada ferramenta.</div>
+    </aside>
+    <main>
+      <div class="toolbar"><div><strong id="moduleTitle">Visão geral</strong><br><span id="moduleHelp">Escolha uma etapa ou inicie o fluxo.</span></div><button id="openTab" hidden>Abrir em nova aba</button></div>
+      <div class="welcome" id="welcome"><div class="card">
+        <h2>Mesa de entrada da competência</h2>
+        <p>Informe a competência e selecione os documentos uma única vez. Ao abrir cada etapa, a central entrega automaticamente os arquivos correspondentes.</p>
+        <div class="context"><div class="field"><label for="empresa">Empresa / grupo</label><input id="empresa" placeholder="Ex.: ORBIS GTS"></div><div class="field"><label for="competencia">Competência</label><input id="competencia" type="month"></div><div class="field"><label for="lote">Lote Sankhya</label><input id="lote" inputmode="numeric" placeholder="Ex.: 2000"></div></div>
+        <div class="uploads">
+          <section class="upload"><h3>1. Validação da folha (GTS)</h3><label>TXT da folha</label><input type="file" data-slot="gts-folha" accept=".txt"><div class="file-status" data-status="gts-folha">Nenhum arquivo</div><label>Cadastro de colaboradores (opcional)</label><input type="file" data-slot="gts-colab" accept=".csv,.txt"><div class="file-status" data-status="gts-colab">Nenhum arquivo</div></section>
+          <section class="upload"><h3>2. Encargos da empresa</h3><label>Integração contábil</label><input type="file" data-slot="encargos-integracao" accept=".pdf,.txt"><div class="file-status" data-status="encargos-integracao">Nenhum arquivo</div><label>Centro de custo (opcional)</label><input type="file" data-slot="encargos-colab" accept=".csv,.txt"><div class="file-status" data-status="encargos-colab">Nenhum arquivo</div></section>
+          <section class="upload"><h3>3. Provisões trabalhistas - GTS</h3><label>PDFs de provisão</label><input type="file" data-slot="provisoes-pdfs" accept=".pdf" multiple><div class="file-status" data-status="provisoes-pdfs">Nenhum arquivo</div><label>Planilhas de controle</label><input type="file" data-slot="provisoes-xlsx" accept=".xlsx" multiple><div class="file-status" data-status="provisoes-xlsx">Nenhum arquivo</div></section>
+          <section class="upload"><h3>4. Conciliação final</h3><label>TXT da MATRIZ e da FILIAL (até 2)</label><input type="file" data-slot="conciliacao-txt" accept=".txt,.csv" multiple><div class="file-status" data-status="conciliacao-txt">Nenhum arquivo</div><label>PDFs de líquidos da MATRIZ e FILIAL (até 2)</label><input type="file" data-slot="conciliacao-pdf" accept=".pdf" multiple><div class="file-status" data-status="conciliacao-pdf">Nenhum arquivo</div></section>
+          <section class="upload"><h3>5. Composição contábil geral</h3><div class="hint" style="color:var(--muted);font-size:12px">Usa automaticamente as contas e valores encontrados na Conciliação de líquidos. Não exige novo arquivo.</div></section>
+        </div>
+        <div class="desk-actions"><button class="primary" id="prepareStart">Salvar e iniciar processamento</button><button class="secondary" id="clearFiles">Limpar arquivos</button><span id="deskMessage">Os documentos ficam somente neste navegador.</span></div>
+      </div></div>
+      <div class="summary-view" id="summaryView" hidden><div class="summary-wrap" id="summaryContent"></div></div>
+      <iframe id="frame" title="Ferramenta da etapa selecionada" hidden></iframe>
+    </main>
+  </div>
+  <script>
+    const modules=[
+      {id:'gts',title:'Validação da folha (GTS)',help:'Importação, fórmulas, conciliação e arquivo Sankhya.',file:'FOLHA_ORBIS_GTS_Validacao.html',items:[['gts-folha','txtFileInput'],['gts-colab','colabFileInput']]},
+      {id:'encargos',title:'Encargos da empresa',help:'INSS empresa por colaborador e integração contábil.',file:'FOLHA_ORBIS_Encargos_Empresa.html',items:[['encargos-integracao','f1'],['encargos-colab','fc']],autoRun:true},
+      {id:'provisoes',title:'Provisões trabalhistas - GTS',help:'Conferência das provisões e geração das planilhas de controle.',file:'Provisões Trabalhistas - GTS.html',items:[['provisoes-pdfs','entrada-pdfs'],['provisoes-xlsx','entrada-xlsx']],autoRun:true},
+      {id:'conciliacao',title:'Conciliação de líquidos e impostos',help:'Conferência final entre lançamentos e relação de líquidos.',file:'FOLHA_Conciliacao_Liquidos_Impostos.html',items:[['conciliacao-txt','fileTxt'],['conciliacao-pdf','filePdfLiq']]},
+      {id:'composicao',title:'Composição contábil geral',help:'Excel consolidado das principais contas apuradas na Conciliação.',file:'FOLHA_Composicao_Contabil.html',items:[]}
+    ];
+    const storageKey='orbis-folha-central-v2',volatileFiles=new Map();
+    let state=JSON.parse(localStorage.getItem(storageKey)||'{"active":-1,"done":[],"files":{},"empresa":"","competencia":"","lote":"","summaries":{},"exportParts":{}}');
+    if(state.flowVersion!==5){state.active=-1;state.done=[];state.summaries={};state.exportParts={};state.flowVersion=5}
+    state.done=Array.isArray(state.done)?state.done.filter(i=>i>=0&&i<modules.length):[];state.files=state.files||{};state.summaries=state.summaries||{};state.exportParts=state.exportParts||{};
+    const steps=document.querySelector('#steps'),frame=document.querySelector('#frame'),welcome=document.querySelector('#welcome'),summaryView=document.querySelector('#summaryView');
+    let summaryResolver=null,exportResolver=null;
+    function save(){state.empresa=document.querySelector('#empresa').value;state.competencia=document.querySelector('#competencia').value;state.lote=document.querySelector('#lote').value.replace(/\D/g,'');localStorage.setItem(storageKey,JSON.stringify(state))}
+    function openDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open('orbis-folha-arquivos',1);req.onupgradeneeded=()=>req.result.createObjectStore('slots');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+    async function putFiles(slot,files){volatileFiles.set(slot,files);try{const db=await openDb();await new Promise((resolve,reject)=>{const tx=db.transaction('slots','readwrite');tx.objectStore('slots').put(files,slot);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close()}catch(e){console.warn('Arquivos mantidos apenas durante esta sessão.',e)}}
+    async function getFiles(slot){if(volatileFiles.has(slot))return volatileFiles.get(slot);try{const db=await openDb();const result=await new Promise((resolve,reject)=>{const req=db.transaction('slots').objectStore('slots').get(slot);req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error)});db.close();return result}catch(e){return[]}}
+    async function clearStoredFiles(){volatileFiles.clear();try{const db=await openDb();await new Promise((resolve,reject)=>{const tx=db.transaction('slots','readwrite');tx.objectStore('slots').clear();tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close()}catch(e){console.warn(e)}}
+    function render(){
+      steps.innerHTML='';modules.forEach((m,i)=>{const b=document.createElement('button');b.className='step'+(state.active===i?' active':'')+(state.done.includes(i)?' done':'');b.innerHTML=`<span class="num">${state.done.includes(i)?'✓':i+1}</span><span><strong>${m.title}</strong><small>${m.help}</small></span><span class="check">${state.done.includes(i)?'✓':''}</span>`;b.onclick=()=>openModule(i);steps.appendChild(b)});
+      const pct=Math.round(state.done.length/modules.length*100);document.querySelector('#bar').style.width=pct+'%';document.querySelector('#progressText').textContent=`${state.done.length} de ${modules.length} etapas concluídas · ${pct}%`;
+      document.querySelector('#empresa').value=state.empresa||'';document.querySelector('#competencia').value=state.competencia||'';document.querySelector('#lote').value=state.lote||'';
+      document.querySelectorAll('[data-status]').forEach(el=>{const names=state.files[el.dataset.status]||[];el.textContent=names.length?names.join(' · '):'Nenhum arquivo';el.classList.toggle('ready',!!names.length)})
+    }
+    async function sendFiles(module){
+      const items=[];for(const [slot,inputId] of module.items){const files=await getFiles(slot);if(files.length)items.push({inputId,files})}
+      const context={empresa:state.empresa,competencia:state.competencia,compositionAccounts:state.summaries.conciliacao?.compositionAccounts||[]};
+      if(items.length){frame.contentWindow.postMessage({type:'orbis-files',items,autoRun:!!module.autoRun,context},'*');document.querySelector('#moduleHelp').textContent=module.help+' Arquivos entregues automaticamente.'}
+      else if(module.id==='composicao'){frame.contentWindow.postMessage({type:'orbis-files',items:[],context},'*');document.querySelector('#moduleHelp').textContent=module.help+' Dados recebidos da Conciliação.'}
+      else document.querySelector('#moduleHelp').textContent=module.help+' Nenhum arquivo foi preparado para esta etapa.';
+    }
+    function openModule(i){state.active=i;save();render();const m=modules[i];document.querySelector('#moduleTitle').textContent=m.title;document.querySelector('#moduleHelp').textContent=m.help+' Preparando arquivos…';welcome.hidden=true;summaryView.hidden=true;frame.hidden=false;frame.src=m.file;const open=document.querySelector('#openTab');open.hidden=false;open.onclick=()=>window.open(m.file,'_blank','noopener')}
+    document.querySelectorAll('input[data-slot]').forEach(input=>input.addEventListener('change',async()=>{const files=Array.from(input.files||[]);await putFiles(input.dataset.slot,files);state.files[input.dataset.slot]=files.map(f=>f.name);save();render();document.querySelector('#deskMessage').textContent=`${files.length} arquivo(s) guardado(s) para o fluxo.`;document.querySelector('#deskMessage').className='transfer'}));
+    window.addEventListener('message',event=>{if(event.source!==frame.contentWindow||!event.data)return;if(event.data.type==='orbis-ready'){const m=modules.find(x=>x.id===event.data.module);if(m)sendFiles(m)}if(event.data.type==='orbis-received')document.querySelector('#moduleHelp').textContent=modules[state.active].help+' Arquivos recebidos; valide o resultado.';if(event.data.type==='orbis-summary'){state.summaries[event.data.module]=event.data.summary;save();if(summaryResolver){summaryResolver(event.data.summary);summaryResolver=null}}if(event.data.type==='orbis-export-data'){state.exportParts[event.data.module]=event.data.result;save();if(exportResolver){exportResolver(event.data.result);exportResolver=null}}});
+    function collectCurrent(){return new Promise(resolve=>{if(state.active<0||frame.hidden)return resolve(null);summaryResolver=resolve;frame.contentWindow.postMessage({type:'orbis-collect'},'*');setTimeout(()=>{if(summaryResolver){summaryResolver(null);summaryResolver=null}},1500)})}
+    function collectExportCurrent(){return new Promise(resolve=>{const m=modules[state.active];if(!m||!['gts','encargos'].includes(m.id)||frame.hidden)return resolve(null);exportResolver=resolve;frame.contentWindow.postMessage({type:'orbis-export'},'*');setTimeout(()=>{if(exportResolver){exportResolver(null);exportResolver=null}},2000)})}
+    function escHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+    function fmtCents(v){return (Number(v||0)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
+    function renderSummary(){
+      const summaries=state.summaries,values=modules.map(m=>summaries[m.id]).filter(Boolean),attention=values.some(s=>s.status==='attention'),missing=values.length<modules.length||values.some(s=>s.status==='empty');
+      const overall=attention?'attention':(missing?'empty':'ok'),label=attention?'Requer atenção':(missing?'Resumo incompleto':'Pronto para aprovação');
+      const cards=modules.map(m=>{const s=summaries[m.id]||{status:'empty',metrics:[],issues:['Etapa ainda não resumida']};const statusLabel={ok:'Sem divergências',attention:'Requer atenção',empty:'Sem resultado'}[s.status];const metrics=(s.metrics||[]).map(x=>`<div class="metric"><b>${escHtml(x[1])}</b><span>${escHtml(x[0])}</span></div>`).join('');const issues=(s.issues||[]).length?`<ul class="issues">${s.issues.map(x=>`<li>${escHtml(x)}</li>`).join('')}</ul>`:'<div class="no-issues">✓ Nenhuma pendência identificada</div>';return `<section class="summary-card ${s.status}"><div style="display:flex;justify-content:space-between;gap:8px"><h3>${escHtml(m.title)}</h3><span class="summary-status ${s.status}">${statusLabel}</span></div><div class="metrics">${metrics||'<div class="metric"><b>—</b><span>Aguardando</span></div>'}</div>${issues}</section>`}).join('');
+      const approved=state.approvedAt?`Aprovado em ${new Date(state.approvedAt).toLocaleString('pt-BR')}`:'A aprovação ficará registrada neste computador.';
+      const gts=state.exportParts.gts,enc=state.exportParts.encargos,partsReady=!!(gts?.rows?.length&&enc?.rows?.length),pending=(gts?.pendingCount||0)+(enc?.pendingCount||0),compOk=partsReady&&normalizaComp(gts.competencia)===normalizaComp(enc.competencia)&&(!state.competencia||normalizaComp(gts.competencia)===normalizaComp(state.competencia));
+      const totalRows=(gts?.rows?.length||0)+(enc?.rows?.length||0),blockers=[],warnings=[];if(!state.lote)blockers.push('informe o lote Sankhya');if(!totalRows)blockers.push('gere ao menos uma base com lançamentos');if(!gts?.rows?.length)warnings.push('base Folha/GTS não incluída');if(!enc?.rows?.length)warnings.push('encargos da empresa não incluídos');if(pending)warnings.push(pending+' pendência(s) excluída(s) dos módulos');if(partsReady&&!compOk)warnings.push('as competências dos módulos não coincidem');if(attention)warnings.push('existem divergências no painel de validação');
+      const canDownload=!blockers.length,readyText=blockers.length?`Ainda não é possível gerar: ${blockers.join('; ')}.`:(warnings.length?`${totalRows} lançamentos disponíveis. Download liberado com atenção: ${warnings.join('; ')}.`:`${totalRows} lançamentos prontos no layout único Sankhya.`);
+      const inicial=Number(gts?.sourceTotalCents||0),inssRetirado=Number(gts?.excludedInssCents||0),folhaExportada=Number(gts?.exportTotalCents??(gts?.rows||[]).reduce((s,r)=>s+(Number(r[7])||0),0)),encargos=(enc?.rows||[]).reduce((s,r)=>s+(Number(r[7])||0),0),diferenca=folhaExportada-inicial,totalConsolidado=folhaExportada+encargos,fecha=gts&&Math.abs(diferenca)<=1;
+      const conferencia=gts?`<div class="metrics" style="margin:14px 0"><div class="metric"><b>${fmtCents(inicial)}</b><span>TXT inicial sem INSS patronal</span></div><div class="metric"><b>${fmtCents(inssRetirado)}</b><span>INSS patronal retirado</span></div><div class="metric"><b>${fmtCents(folhaExportada)}</b><span>Folha/GTS incluída</span></div><div class="metric"><b>${fmtCents(encargos)}</b><span>Encargos recalculados</span></div><div class="metric"><b>${fmtCents(totalConsolidado)}</b><span>Total consolidado</span></div></div><p class="${fecha?'sankhya-ready':'sankhya-blocked'}"><b>${fecha?'✓ Folha/GTS fecha com o TXT inicial ajustado.':`⚠ Folha/GTS não fecha com o TXT inicial ajustado. Diferença: ${fmtCents(diferenca)}.`}</b>${!fecha?' Lançamentos com pendência ficaram fora do consolidado.':''}</p>`:'<p class="sankhya-blocked">A comparação com o TXT inicial aparecerá depois de gerar a base Folha/GTS.</p>';
+      document.querySelector('#summaryContent').innerHTML=`<div class="summary-head"><div><h2>Painel final da competência</h2><p>${escHtml(state.empresa||'Empresa não informada')} · ${escHtml(state.competencia||'Competência não informada')}</p></div><div class="overall ${overall}">${label}</div></div><div class="summary-grid">${cards}</div><section class="sankhya-box"><h3>TXT Sankhya consolidado</h3><p>Une Folha/GTS + INSS Empresa, Férias e 13º patronal; aplica um único lote e numera todos os lançamentos em sequência.</p>${conferencia}<p class="${canDownload?'sankhya-ready':'sankhya-blocked'}">${escHtml(readyText)}</p><button id="downloadSankhya" ${canDownload?'':'disabled'}>Baixar TXT pronto para o Sankhya</button></section><div class="approval"><div><strong>Validação humana do fechamento</strong><p>${approved}</p></div><div class="approval-actions"><button class="secondary" id="exportSummary">Exportar resumo</button><button class="success" id="approveSummary">Aprovar fechamento</button></div></div>`;
+      document.querySelector('#downloadSankhya').onclick=()=>{if(warnings.length&&!confirm(`O TXT será gerado mesmo com estas pendências:\n\n- ${warnings.join('\n- ')}\n\nDeseja continuar?`))return;downloadSankhya()};
+      document.querySelector('#exportSummary').onclick=exportSummary;document.querySelector('#approveSummary').onclick=()=>{if((attention||missing)&&!confirm('Existem pendências ou etapas sem resultado. Deseja registrar a aprovação mesmo assim?'))return;state.approvedAt=new Date().toISOString();save();renderSummary()};
+    }
+    function normalizaComp(v){const m=String(v||'').match(/(\d{4})-(\d{2})/);if(m)return m[2]+'/'+m[1];const n=String(v||'').match(/(\d{1,2})[.\/](\d{4})/);return n?String(n[1]).padStart(2,'0')+'/'+n[2]:''}
+    function padNumber(v,n){return String(v||'').replace(/\D/g,'').slice(-n).padStart(n,'0')}
+    function downloadSankhya(){const rows=[...(state.exportParts.gts?.rows||[]),...(state.exportParts.encargos?.rows||[])];rows.forEach((r,i)=>{r[0]=padNumber(state.lote,11);r[1]=padNumber(i+1,11)});const content=rows.map(r=>r.join('|')+'|').join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}));a.download=`SANKHYA_FOLHA_ENCARGOS_LOTE_${state.lote}_${normalizaComp(state.competencia).replace('/','')||'competencia'}.txt`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+    async function showSummary(){await collectCurrent();await collectExportCurrent();frame.hidden=true;welcome.hidden=true;summaryView.hidden=false;document.querySelector('#moduleTitle').textContent='Painel final de validação';document.querySelector('#moduleHelp').textContent='Resumo consolidado e TXT único para o Sankhya.';document.querySelector('#openTab').hidden=true;renderSummary()}
+    function exportSummary(){const lines=[`FECHAMENTO DA FOLHA`,`${state.empresa||'Empresa não informada'} | ${state.competencia||'Competência não informada'}`,`Aprovação: ${state.approvedAt?new Date(state.approvedAt).toLocaleString('pt-BR'):'Pendente'}`,''];modules.forEach(m=>{const s=state.summaries[m.id];lines.push(m.title.toUpperCase());if(!s){lines.push('- Sem resumo','');return}(s.metrics||[]).forEach(x=>lines.push(`- ${x[0]}: ${x[1]}`));(s.issues||[]).forEach(x=>lines.push(`- PENDÊNCIA: ${x}`));if(!(s.issues||[]).length)lines.push('- Sem pendências identificadas');lines.push('')});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/plain;charset=utf-8'}));a.download=`resumo_folha_${state.competencia||'competencia'}.txt`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+    document.querySelector('#empresa').addEventListener('change',save);document.querySelector('#competencia').addEventListener('change',save);document.querySelector('#lote').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'');save()});
+    document.querySelector('#prepareStart').onclick=()=>{save();openModule(0)};
+    document.querySelector('#clearFiles').onclick=async()=>{if(!confirm('Remover da central todos os arquivos preparados para esta competência?'))return;await clearStoredFiles();state.files={};save();render();document.querySelector('#deskMessage').textContent='Arquivos removidos da mesa de entrada.'};
+    document.querySelector('#start').onclick=()=>{const next=state.done.length<modules.length?modules.findIndex((_,i)=>!state.done.includes(i)):0;openModule(next)};
+    document.querySelector('#complete').onclick=async()=>{if(state.active<0)return openModule(0);await collectCurrent();await collectExportCurrent();if(!state.done.includes(state.active))state.done.push(state.active);const next=modules.findIndex((_,i)=>!state.done.includes(i));save();render();if(next>=0)openModule(next);else showSummary()};
+    document.querySelector('#summaryBtn').onclick=showSummary;
+    document.querySelector('#reset').onclick=()=>{if(confirm('Reiniciar o acompanhamento? Os arquivos preparados e os dados internos não serão apagados.')){state.active=-1;state.done=[];state.summaries={};state.exportParts={};delete state.approvedAt;save();render();frame.hidden=true;frame.removeAttribute('src');summaryView.hidden=true;welcome.hidden=false;document.querySelector('#moduleTitle').textContent='Mesa de entrada';document.querySelector('#moduleHelp').textContent='Revise os arquivos e inicie uma nova execução.';document.querySelector('#openTab').hidden=true}};
+    render();if(state.active>=0)openModule(state.active);
+  </script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# Dados operacionais e arquivos pessoais não pertencem ao código-fonte.
+*.xlsx
+*.xls
+*.xlsm
+*.pdf
+*.csv
+*.txt
+*.zip
+*.tar.gz
+.env
+.env.*
+!.env.example
+node_modules/
+tmp/
+outputs/
+.DS_Store
+Thumbs.db
