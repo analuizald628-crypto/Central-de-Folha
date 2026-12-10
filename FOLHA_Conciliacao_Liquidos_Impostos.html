@@ -111,6 +111,7 @@
     <div id="concWarnings"></div>
     <div class="toolbar">
       <input type="text" id="fBusca" placeholder="Buscar por nome ou código..." oninput="renderConc()">
+      <select id="fTipoFolha" onchange="refreshAll()" aria-label="Tipo da folha"><option value="mensal">Folha mensal</option><option value="decimo1">13º salário — 1ª parcela</option><option value="decimo2">13º salário — 2ª parcela</option></select>
       <select id="fStatus" onchange="renderConc()">
         <option value="">Todos os status</option>
         <option value="DIVERGENTE">Divergente</option>
@@ -182,7 +183,7 @@
       </div>
       <div class="box">
         <h3>2. Relação Geral dos Líquidos (PDFs)</h3>
-        <div class="hint">Envie até 2 PDFs da "RELAÇÃO GERAL DOS LÍQUIDOS", um da MATRIZ e outro da FILIAL. O app lê, identifica e reúne os colaboradores e valores dos dois arquivos automaticamente.</div>
+        <div class="hint">Envie os PDFs da Relação Geral dos Líquidos da folha mensal e do 13º, MATRIZ e FILIAL. O campo Cálculo identifica e separa os relatórios automaticamente. Na aba Conciliação, use o filtro Folha mensal / 13º para conferir cada colaborador. Para texto colado sem campo Cálculo, selecione antes o filtro correspondente. O Extrato Mensal detalhado é documento de apoio; envie aqui a Relação dos Líquidos.</div>
         <input type="file" id="filePdfLiq" accept=".pdf" multiple>
         <div style="margin:10px 0 6px;color:var(--muted);font-size:12px;">— ou, se preferir, cole o texto manualmente —</div>
         <textarea id="taLiq" placeholder="423 ADRIANO NAVES RODRIGUES 021.560.221-86 1.893,50&#10;679 ALDENIR FERREIRA DA SILVA 037.514.931-74 3.124,67&#10;..."></textarea>
@@ -311,6 +312,7 @@ const TIPOS = {
   FGTSprov:     "FGTS — Provisão (13º/Férias)",
   IRRF:         "IRRF a Recolher",
   Prov13Liquido:"Provisão de 13º Salário (líquido)",
+  Liquido13Parcela:"13º salário — líquido da parcela",
   ProvFerias:   "Provisão de Férias",
   AdiantFerias: "Adiantamento de Férias",
   AdiantSalario:"Adiantamento de Salário",
@@ -322,6 +324,7 @@ const TIPOS = {
 };
 
 const CONTAS_SEED = [
+  {conta:"213010000001",desc:"13º salário — 1ª parcela a pagar (origem)",tipo:"Liquido13Parcela"},
   // --- Formato de origem (ORBISGTS ...TXT, contas de 12 dígitos) ---
   {conta:"213010000008", desc:"Salário Empregado a Pagar (folha mensal)", tipo:"LiquidoSalario"},
   {conta:"213010000002", desc:"Bolsa Auxílio Estagiário a Pagar", tipo:"LiquidoEstagiario"},
@@ -466,15 +469,19 @@ if(!CONTAS){
 }
 lsSet("contas", CONTAS);
 
-function getLiquidos(comp){
-  let v = lsGet("liquidos_"+compKey(comp), null);
+function tipoFolhaAtual(){return document.getElementById('fTipoFolha')?.value||'mensal';}
+function confirmadoLiquido(r){const v=lsGet('conferidos_'+compKey(compAtual)+'_'+tipoFolhaAtual(),{})[r.key];return !!v&&v.pdf===r.liquidoPdf&&v.txt===r.liquidoTxt;}
+function confirmarLiquido(key,checked){const r=STATE.reconc.find(x=>x.key===key);if(!r)return;const k='conferidos_'+compKey(compAtual)+'_'+tipoFolhaAtual(),v=lsGet(k,{});if(checked)v[key]={pdf:r.liquidoPdf,txt:r.liquidoTxt};else delete v[key];lsSet(k,v);}
+function chaveLiquidos(comp,tipo=tipoFolhaAtual()){return 'liquidos_'+compKey(comp)+(tipo==='mensal'?'':'_'+tipo);}
+function getLiquidos(comp,tipo=tipoFolhaAtual()){
+  let v = lsGet(chaveLiquidos(comp,tipo), null);
   if(v===null){
-    v = (comp === "07/2026") ? LIQUIDOS_SEED_072026.slice() : [];
-    lsSet("liquidos_"+compKey(comp), v);
+    v = (tipo==='mensal'&&comp === "07/2026") ? LIQUIDOS_SEED_072026.slice() : [];
+    lsSet(chaveLiquidos(comp,tipo), v);
   }
   return v;
 }
-function setLiquidos(comp, arr){ lsSet("liquidos_"+compKey(comp), arr); }
+function setLiquidos(comp, arr,tipo=tipoFolhaAtual()){ lsSet(chaveLiquidos(comp,tipo), arr); }
 const txtMemory = new Map();
 let txtDbPromise;
 function txtDb(){
@@ -691,6 +698,11 @@ async function processarTxt(text,detalhes=[]){
    IMPORTAÇÃO — RELAÇÃO DE LÍQUIDOS (PDF direto ou texto colado)
    ============================================================ */
 function parseLiquidosLines(lines){
+  let tipoFolha=null;
+  const cabecalho=lines.join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+  if(/CALCULO\s*:\s*13[Oº°.ª]?\s*\.?\s*ADIANTAMENTO/.test(cabecalho))tipoFolha='decimo1';
+  else if(/CALCULO\s*:\s*13|CALCULO\s*:\s*DECIMO/.test(cabecalho))tipoFolha='decimo2';
+  else if(/CALCULO\s*:\s*(MENSAL|FOLHA)/.test(cabecalho))tipoFolha='mensal';
   const out = [];
   let categoria = "Empregado";
   // Aceita o relatório "Líquido Mensal" / "RELAÇÃO GERAL DOS LÍQUIDOS" do Domínio.
@@ -703,13 +715,14 @@ function parseLiquidosLines(lines){
     const line = (raw||"").replace(/\u00a0/g," ").replace(/\s+/g," ").trim();
     if(!line) continue;
     const low = line.toLowerCase();
-    const compMatch=line.match(/Compet[eê]ncia\s*:\s*(\d{2}\/\d{4})/i);if(compMatch)competencia=compMatch[1];
+    const compMatch=line.match(/Compet[eê]ncia\s*:\s*(\d{2}\/\d{4})/i)||line.match(/(\d{2}\/\d{4})\s+Compet[eê]ncia\s*:/i);if(compMatch)competencia=compMatch[1];
     const empMatch=line.match(/Empresa\s*:\s*(.+?)(?:\s+P[aá]gina\s*:|$)/i);if(empMatch)empresa=empMatch[1].trim();
-    const totalMatch=line.match(/Total da Empresa\s*:\s*([\d.]+,\d{2})/i);if(totalMatch)totalDeclarado=parseBRL(totalMatch[1]);
+    const totalMatch=line.match(/Total da Empresa\s*:\s*([\d.]+,\d{2})/i)||line.match(/([\d.]+,\d{2})\s*Total da Empresa\s*:/i);if(totalMatch)totalDeclarado=parseBRL(totalMatch[1]);
     if(/^estagi[aá]rios?\b/i.test(line)) { categoria = "Estagiario"; continue; }
     if(/^contribuintes?\b/i.test(line)) { categoria = "Contribuinte"; continue; }
     if(/^empregados?\b/i.test(line)) { categoria = "Empregado"; continue; }
-    let found=false,m=line.match(reRow);
+    const normalizada=line.replace(/^(\d{3}\.\d{3}\.\d{3}-\d{2})\s*(\d{1,8})\s+(.+?)\s+(-?[\d.]+,\d{2})$/,'$2 $3 $1 $4');
+    let found=false,m=normalizada.match(reRow);
     if(m){
       let nome=m[2].trim(), identidade="";
       const docMatch=nome.match(/\s+([\d.-]{3,})$/);
@@ -722,27 +735,29 @@ function parseLiquidosLines(lines){
     }
     if(!found)skipped++;
   }
-  return {out, skipped, competencia, empresa, totalDeclarado};
+  return {out, skipped, competencia, empresa, totalDeclarado,tipoFolha};
 }
-function aplicarLiquidosImportados(out, skipped, origem, meta={}){
+async function aplicarLiquidosImportados(out, skipped, origem, meta={}){
   if(out.length === 0){ toast("Nenhuma linha reconhecida. Verifique o arquivo/texto."); return false; }
   if(meta.competencia && meta.competencia!==compAtual){
     if(!COMPETENCIAS.includes(meta.competencia)){COMPETENCIAS.push(meta.competencia);COMPETENCIAS.sort();lsSet("competencias",COMPETENCIAS);}
     compAtual=meta.competencia;lsSet("comp_atual",compAtual);renderCompSelect();
   }
-  setLiquidos(compAtual, out);
-  refreshAll();
+  const tipo=meta.tipoFolha||tipoFolhaAtual();
+  document.getElementById('fTipoFolha').value=tipo;
+  setLiquidos(compAtual, out,tipo);
+  await refreshAll();
   const soma=round2(out.reduce((s,r)=>s+(r.valor||0),0));
   const totalOk=meta.totalDeclarado===null||meta.totalDeclarado===undefined||Math.abs(soma-meta.totalDeclarado)<=0.02;
   document.getElementById("liqStatus").textContent = `${totalOk?'✔':'⚠'} ${out.length} colaboradores importados de ${origem} para ${compAtual}. Total lido: R$ ${fmtBRL(soma)}${meta.totalDeclarado!=null?` · Total declarado: R$ ${fmtBRL(meta.totalDeclarado)}`:''}.`;
   toast(`${totalOk?'Relação de Líquidos aceita':'Relação importada com diferença no total'}: ${out.length} colaboradores.`);
   return true;
 }
-function importarLiquidosDeTextarea(){
+async function importarLiquidosDeTextarea(){
   const text = document.getElementById("taLiq").value;
   if(!text.trim()){ toast("Cole o texto da Relação de Líquidos primeiro."); return; }
   const parsed = parseLiquidosLines(text.split(/\r\n|\n|\r/));
-  aplicarLiquidosImportados(parsed.out, parsed.skipped, "texto colado", parsed);
+  await aplicarLiquidosImportados(parsed.out, parsed.skipped, "texto colado", parsed);
 }
 
 /* --- Leitura direta do PDF, via PDF.js embutido (100% local, sem servidor) --- */
@@ -770,16 +785,21 @@ async function extrairLinhasDoPDF(arrayBuffer){
   return linhas;
 }
 document.getElementById("filePdfLiq").addEventListener("change", async (e)=>{
-  const files = Array.from(e.target.files || []).slice(0, 2);
+  const files = Array.from(e.target.files || []);
   if(!files.length) return;
   document.getElementById("liqStatus").textContent = `Lendo ${files.length} PDF${files.length > 1 ? "s" : ""}...`;
   try{
-    const todos = [], textos = [], detalhes = [], competencias = new Set();
+    const todos = [], textos = [], detalhes = [], competencias = new Set(),grupos=new Map();
     let skipped = 0, totalDeclarado = 0, temTotalDeclarado = false;
     for(const file of files){
       const buf = await file.arrayBuffer();
       const linhas = await extrairLinhasDoPDF(buf);
       const parsed = parseLiquidosLines(linhas);
+      if(!parsed.out.length)throw new Error(file.name+': nenhum colaborador reconhecido. Envie a Relação Geral dos Líquidos.');
+      const tipo=parsed.tipoFolha||tipoFolhaAtual(),comp=parsed.competencia||compAtual;
+      const key=comp+'|'+tipo;
+      if(!grupos.has(key))grupos.set(key,{out:[],skipped:0,competencia:comp,tipoFolha:tipo,totalDeclarado:0,temTotal:true});
+      const grupo=grupos.get(key);grupo.out.push(...parsed.out);grupo.skipped+=parsed.skipped;grupo.temTotal=grupo.temTotal&&parsed.totalDeclarado!=null;grupo.totalDeclarado+=parsed.totalDeclarado||0;
       todos.push(...parsed.out);
       textos.push(linhas.join("\n"));
       skipped += parsed.skipped;
@@ -789,10 +809,7 @@ document.getElementById("filePdfLiq").addEventListener("change", async (e)=>{
     }
     document.getElementById("taLiq").value = textos.join("\n\n===== OUTRO PDF (MATRIZ/FILIAL) =====\n\n");
     const competencia = competencias.size === 1 ? [...competencias][0] : compAtual;
-    const ok = aplicarLiquidosImportados(todos, skipped, `${files.length} PDF${files.length > 1 ? "s" : ""} (MATRIZ + FILIAL)`, {
-      competencia,
-      totalDeclarado: temTotalDeclarado ? round2(totalDeclarado) : null
-    });
+    let ok=false;for(const grupo of grupos.values()){if(!grupo.temTotal)grupo.totalDeclarado=null;ok=(await aplicarLiquidosImportados(grupo.out,grupo.skipped,'PDFs — '+grupo.tipoFolha,grupo))||ok;}
     if(ok){
       document.getElementById("liqStatus").textContent += ` Arquivos: ${detalhes.join(" | ")}.`;
       if(competencias.size > 1) document.getElementById("liqStatus").textContent += " Atenção: os PDFs indicam competências diferentes.";
@@ -815,7 +832,7 @@ function contaTipo(conta){
 function emptyBucket(){
   return {LiquidoSalario:0, LiquidoEstagiario:0, LiquidoProLabore:0,
           FeriasLiquido:0, RescisaoLiquido:0, Pensao:0, INSS:0, INSSprov:0,
-          FGTS:0, FGTSprov:0, IRRF:0, Prov13Liquido:0, ProvFerias:0, Outros:0,
+          FGTS:0, FGTSprov:0, IRRF:0, Prov13Liquido:0, Liquido13Parcela:0, ProvFerias:0, Outros:0,
           AdiantFerias:0, AdiantSalario:0, INSSCompensar:0, FGTSRescisao:0,
           CustoMaoObra:0, DespesaMaoObra:0,
           count:0, lancamentos:[]};
@@ -863,19 +880,30 @@ async function refreshAll(){
   document.getElementById("liqStatus").textContent = "";
 }
 
+function classificarFolhaTxt(r){
+  const h=String(r.historico||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+  // Conta de 1ª parcela confirmada no TXT de origem, inclusive ajustes sem histórico.
+  if(String(r.conta)==='213010000001')return 'decimo1';
+  if(!/(?:13\s*[Oº°ª.]?|DECIMO)\s*(?:SAL|P\/|PARC|ADTO|ADIANT)|PARC\s*13/.test(h))return 'mensal';
+  if(/RESCIS|PROVIS|P\/EMPRESA/.test(h))return 'outro13';
+  return /2[ºª°OA.]?\s*PARC|INTEGRAL/.test(h)?'decimo2':'decimo1';
+}
 function buildReconciliation(){
+  const tipo=tipoFolhaAtual();
+  const selecionadas=STATE.rows.filter(r=>classificarFolhaTxt(r)===tipo);
+  const agg=aggregateTxt(selecionadas).agg;
   const liquidosRef = getLiquidos(compAtual);
   const refByNome = {};
   liquidosRef.forEach(r=>{ refByNome[normNome(r.nome)] = r; });
-  const allKeys = new Set([...Object.keys(refByNome), ...Object.keys(STATE.agg)]);
+  const allKeys = new Set([...Object.keys(refByNome), ...Object.keys(agg)]);
   const rows = [];
   allKeys.forEach(key=>{
     const ref = refByNome[key];
-    const a = STATE.agg[key] || null;
+    const a = agg[key] || null;
     const temTxt = a && a.count>0;
     // líquido do colaborador = soma da conta que efetivamente foi usada para ele
     // (empregado CLT, estagiário ou pró-labore — cada pessoa cai em só uma delas)
-    const liquidoTxt = a ? round2((a.LiquidoSalario||0) + (a.LiquidoEstagiario||0) + (a.LiquidoProLabore||0)) : 0;
+    const liquidoTxt = a ? round2(tipo==='mensal'?((a.LiquidoSalario||0) + (a.LiquidoEstagiario||0) + (a.LiquidoProLabore||0)):a.lancamentos.filter(l=>['213010000001','2140100003','2140100005'].includes(String(l.conta))).reduce((s,l)=>s+l.credito-l.debito,0)) : 0;
     const liquidoPdf = ref ? round2(ref.valor) : null;
     let status, diff=null;
     if(ref && temTxt){
@@ -988,7 +1016,7 @@ function renderConc(){
       <td class="num">${fmtBRL(r.inss)}</td>
       <td class="num">${fmtBRL(r.fgts)}</td>
       <td class="num">${fmtBRL(r.irrf)}</td>
-      <td><span class="badge ${r.status}">${labelStatus(r.status)}</span></td>
+      <td><span class="badge ${r.status}">${labelStatus(r.status)}</span><label style="display:block;margin-top:6px;white-space:nowrap"><input type="checkbox" ${confirmadoLiquido(r)?'checked':''} ${r.liquidoPdf===null?'disabled':''} onchange="confirmarLiquido(decodeURIComponent('${encodeURIComponent(r.key).replace(/'/g,'%27')}'),this.checked)"> Conferido</label></td>
     </tr>`;
   }).join("");
 }
