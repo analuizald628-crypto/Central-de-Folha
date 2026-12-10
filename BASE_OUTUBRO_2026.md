@@ -4,6 +4,8 @@ Atualização de 10/12/2026, a partir do backup de Validação identificado como
 
 ## Conteúdo recuperado
 
+Atualização posterior em 10/12/2026: o CSV limpo conferido foi mesclado à base de colaboradores da Validação e dos Encargos. As duas bases distribuídas agora têm 408 colaboradores válidos: 394 atualizados e 14 adicionados na Validação. Campos vazios não substituíram Projetos, Centros de Custo ou códigos existentes. Mapeamentos de eventos, contas e lançamentos foram preservados.
+
 - 3.407 lançamentos da base de Validação.
 - 223 regras de eventos e 262 mapeamentos de contas.
 - 447 contas no plano cadastrado.
