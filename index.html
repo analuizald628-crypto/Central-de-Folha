@@ -52,7 +52,7 @@
         <button class="secondary" onclick="window.open('FOLHA_TXT_Unificador.html','_blank')">Unificar TXTs Folha + Encargos</button>
         <button class="secondary" id="reset">Reiniciar acompanhamento</button>
       </div>
-      <div class="note">Os cálculos originais foram preservados. A central apenas guarda e encaminha os arquivos selecionados para cada ferramenta.</div>
+      <div class="note">Base de referência da Validação: outubro/2026. Na Validação, use “Aplicar base oficial 10.2026” para carregar os dados atualizados, com backup prévio dos ajustes atuais. Os dados próprios de cada navegador continuam preservados.</div>
     </aside>
     <main>
       <div class="toolbar"><div><strong id="moduleTitle">Visão geral</strong><br><span id="moduleHelp">Escolha uma etapa ou inicie o fluxo.</span></div><button id="openTab" hidden>Abrir em nova aba</button></div>
@@ -85,6 +85,7 @@
     let state=JSON.parse(localStorage.getItem(storageKey)||'{"active":-1,"done":[],"files":{},"empresa":"","competencia":"","lote":"","summaries":{},"exportParts":{}}');
     if(state.flowVersion!==5){state.active=-1;state.done=[];state.summaries={};state.exportParts={};state.flowVersion=5}
     state.done=Array.isArray(state.done)?state.done.filter(i=>i>=0&&i<modules.length):[];state.files=state.files||{};state.summaries=state.summaries||{};state.exportParts=state.exportParts||{};
+    if(!state.competencia)state.competencia='2026-10';
     const steps=document.querySelector('#steps'),frame=document.querySelector('#frame'),welcome=document.querySelector('#welcome'),summaryView=document.querySelector('#summaryView');
     let summaryResolver=null,exportResolver=null;
     function save(){state.empresa=document.querySelector('#empresa').value;state.competencia=document.querySelector('#competencia').value;state.lote=document.querySelector('#lote').value.replace(/\D/g,'');localStorage.setItem(storageKey,JSON.stringify(state))}

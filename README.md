@@ -2,6 +2,8 @@
 
 Sistema em HTML e JavaScript para apoiar o fechamento mensal da folha.
 
+Base de referência da Validação atualizada para **10.2026**. Veja [o conteúdo recuperado e os limites da migração](BASE_OUTUBRO_2026.md). As edições já salvas no navegador não são substituídas automaticamente; use o botão “Aplicar base oficial 10.2026” quando desejar carregar a base distribuída.
+
 ## Funcionalidades
 
 - Validação da folha e preparação de lançamentos.

@@ -450,7 +450,7 @@ function compKey(comp){ return comp.replace(/[^\w]/g,"_"); }
 
 let COMPETENCIAS = lsGet("competencias", null);
 if(!COMPETENCIAS){
-  COMPETENCIAS = ["07/2026"];
+  COMPETENCIAS = ["10/2026"];
   lsSet("competencias", COMPETENCIAS);
 }
 let compAtual = lsGet("comp_atual", null) || COMPETENCIAS[0];
