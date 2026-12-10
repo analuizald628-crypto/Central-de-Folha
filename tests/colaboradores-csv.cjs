@@ -1,0 +1,33 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const C=require('../colaboradores-csv.js');
+const html=fs.readFileSync(path.join(__dirname,'../FOLHA_ORBIS_GTS_Validacao.html'),'utf8');
+const fieldSource=html.slice(html.indexOf('function colabFieldForHeader('),html.indexOf('function importColabByHeaders('));
+const fieldForHeader=new Function(fieldSource+';return colabFieldForHeader;')();
+const headers=['Empresa','Matricula','Nome','Cargo','Projeto','C.Custo','Situacao','Cod Projeto','Centro Custo Sankhya','Cod CR Sankhya'];
+const fields=headers.map(fieldForHeader);
+const existing=[{empresa:'MATRIZ',cod:'1',nome:'MARIA TESTE',cargo:'Anterior',projeto:'Projeto confirmado',codProjeto:120001001,centroCustoSankhyaCod:200100200},{empresa:'FILIAL',nome:'MARIA TESTE',cargo:'Filial',codProjeto:120002001},{empresa:'MATRIZ',nome:'PK\u0003\u0004corrompido',cargo:'Original'}];
+const original=structuredClone(existing);
+const text=C.stringify(headers,[['MTZ','1','MARIA TESTE','Técnica; "Sênior"\nEquipe A','','','','','',''],['MATRIZ','2','JOÃO TESTE','Técnico','Novo','','',120003001,'',200100400],['MATRIZ','3','PK\u0003\u0004dados','','','','','','','']]);
+const parsed=C.parse(text);const result=C.merge(existing,parsed.slice(1),fields,'MATRIZ');
+assert.equal(result.added,1);assert.equal(result.updated,1);assert.equal(result.issues.length,1);
+assert.equal(result.records[0].codProjeto,120001001);assert.equal(result.records[0].projeto,'Projeto confirmado');
+assert.equal(result.records[0].centroCustoSankhyaCod,200100200);assert.equal(result.records[0].cargo,'Técnica; "Sênior"\nEquipe A');
+assert.equal(result.records[1].cargo,'Filial');assert.deepEqual(existing,original);assert.deepEqual(result.records[2],existing[2]);
+assert.equal(result.records.filter(c=>!C.invalid(c)).length,3);
+const invalidCode=C.merge(existing,[['MATRIZ','','MARIA TESTE','','','','','abc','','']],fields,'MATRIZ');
+assert.equal(invalidCode.issues.length,1);assert.deepEqual(invalidCode.records,existing);
+for(const delimiter of [';',',','\t'])assert.equal(C.parse('\uFEFFNome'+delimiter+'Cargo\r\nJOÃO TESTE'+delimiter+'Técnico')[1].values[0],'JOÃO TESTE');
+assert.equal(C.parse('Nome;Cargo\n"NOME SEM FIM;Teste')[1].error,true);
+if(process.argv[2]){
+ const input=C.parse(fs.readFileSync(process.argv[2],'utf8'));const realFields=input.shift().values.map(fieldForHeader);
+ const imported=C.merge([],input,realFields,'MATRIZ');assert(imported.records.length>0);assert(imported.issues.length>0);
+ const values=imported.records.filter(c=>!C.invalid(c)).map(c=>fields.map(f=>c[f]));
+ const clean=C.parse(C.stringify(headers,values));const roundtrip=C.merge(imported.records,clean.slice(1),fields,'MATRIZ');
+ assert.equal(roundtrip.issues.length,0);assert.equal(roundtrip.added,0);assert.equal(roundtrip.updated,imported.records.length);
+ assert.deepEqual(roundtrip.records,imported.records);
+ console.log(JSON.stringify({arquivoReal:{linhasAceitas:imported.added+imported.updated,linhasRecusadas:imported.issues.length,reimportacaoSemErros:true}}));
+}
+for(const m of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g))if(!m[1].includes('application/json'))new Function(m[2]);
+console.log('PASS: importação parcial, aspas, acentos, separadores, nomes iguais em empresas distintas, códigos e campos vazios preservados, exportação e reimportação sem perdas.');

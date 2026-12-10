@@ -4,7 +4,7 @@ const root = path.resolve(__dirname, '..');
 const files = ['FOLHA_Central.html', 'FOLHA_Composicao_Contabil.html',
   'FOLHA_Conciliacao_Liquidos_Impostos.html', 'FOLHA_ORBIS_Encargos_Empresa.html',
   'FOLHA_ORBIS_GTS_Validacao.html', 'FOLHA_TXT_Unificador.html',
-  'Provisões Trabalhistas - GTS.html', 'exceljs.min.js', 'FOLHA_Backup_Completo.html', 'backup-completo.js'];
+  'Provisões Trabalhistas - GTS.html', 'exceljs.min.js', 'FOLHA_Backup_Completo.html', 'backup-completo.js', 'colaboradores-csv.js'];
 // Verifica todos os insumos antes de preparar o pacote.
 for (const name of files) fs.accessSync(path.join(root, name), fs.constants.R_OK);
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
