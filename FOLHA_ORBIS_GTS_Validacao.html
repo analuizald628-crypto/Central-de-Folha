@@ -41,6 +41,10 @@ tbody tr:nth-child(even){background:var(--stripe);}
 tbody tr:hover{background:#eef4fb;}
 .tablewrap{max-height:65vh;overflow:auto;border:1px solid var(--border);border-radius:6px;}
 .num{text-align:right;font-family:var(--mono);}
+#tblColab{table-layout:fixed;min-width:1720px;font-size:14px;}
+#tblColab th,#tblColab td{display:table-cell;vertical-align:middle;text-align:left;padding:10px 12px;white-space:normal;overflow-wrap:anywhere;}
+#tblColab th:nth-child(1){width:100px}#tblColab th:nth-child(2){width:95px}#tblColab th:nth-child(3){width:310px}#tblColab th:nth-child(4){width:230px}#tblColab th:nth-child(5){width:230px}#tblColab th:nth-child(6){width:210px}#tblColab th:nth-child(7){width:130px}#tblColab th:nth-child(8){width:140px}#tblColab th:nth-child(9){width:220px}#tblColab th:nth-child(10){width:150px}#tblColab th:nth-child(11){width:100px}
+#tblColab td:nth-child(3){font-weight:600;line-height:1.5}
 .diff-zero{color:var(--ok);font-weight:600;}
 .diff-nonzero{color:var(--bad);font-weight:700;}
 input,textarea,select{font-family:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--border);border-radius:5px;background:#fff;color:var(--text);}
@@ -780,12 +784,19 @@ function renderDepara(){
   });
 }
 
+function colabCorrompido(c){return /PK[\x00-\x1f]|Content_Types\.xml|xl\/worksheets|\uFFFD{2,}|[\x00-\x08\x0e-\x1f]/.test([c.empresa,c.cod,c.nome,c.cargo,c.projeto,c.centroCusto].join(' '));}
 function renderColab(){
   const q=document.getElementById('colabSearch').value.trim().toLowerCase();
   const tbody=document.querySelector('#tblColab tbody'); tbody.innerHTML='';
   let n=0;
-  for(let i=0;i<state.colaboradores.length;i++){
+  let aviso=document.getElementById('colabCorrompidos');
+  if(!aviso){aviso=document.createElement('p');aviso.id='colabCorrompidos';document.getElementById('tblColab').parentElement.before(aviso);}
+  const ruins=state.colaboradores.filter(colabCorrompido).length;
+  aviso.textContent=ruins?`${ruins} registro(s) com conteúdo binário de arquivo foram ocultados desta lista. Os registros estão preservados no backup. Reimporte a planilha correta para recuperar os cadastros.`:'';
+  const ordem=state.colaboradores.map((c,i)=>i).sort((a,b)=>String(state.colaboradores[a].nome||'').localeCompare(String(state.colaboradores[b].nome||''),'pt-BR',{sensitivity:'base'}));
+  for(const i of ordem){
     const c = state.colaboradores[i];
+    if(colabCorrompido(c))continue;
     const hay = [c.nome,c.cargo,c.projeto,c.centroCusto,c.centroCustoSankhyaDesc].join(' ').toLowerCase();
     if(q && !hay.includes(q)) continue;
     n++;
@@ -1307,12 +1318,17 @@ function importColabByHeaders(rows,fields){
 document.getElementById('btnColabUpload').addEventListener('click', ()=> document.getElementById('colabFileInput').click());
 document.getElementById('colabFileInput').addEventListener('change', async e=>{
   const file = e.target.files[0]; if(!file) return;
-  if(/\.xlsx$/i.test(file.name)){
+  const bytes=new Uint8Array(await file.slice(0,8).arrayBuffer());
+  const zip=bytes[0]===0x50&&bytes[1]===0x4b;
+  if(zip||/\.xlsx$/i.test(file.name)){
     try{
       const workbook=new ExcelJS.Workbook();
       await workbook.xlsx.load(await file.arrayBuffer());
       const matrix=[];
       workbook.worksheets[0].eachRow({includeEmpty:false},row=>matrix.push(row.values.slice(1).map(v=>v&&typeof v==='object'&&'text'in v?v.text:v)));
+      const header=matrix.findIndex(row=>row.map(colabFieldForHeader).includes('nome'));
+      if(header<0)throw new Error('Coluna Nome não encontrada.');
+      matrix.splice(0,header);
       const fields=(matrix.shift()||[]).map(colabFieldForHeader);
       if(!fields.includes('nome'))throw new Error('Coluna Nome não encontrada.');
       importColabByHeaders(matrix,fields);
@@ -1322,6 +1338,7 @@ document.getElementById('colabFileInput').addEventListener('change', async e=>{
   const reader = new FileReader();
   reader.onload = ev=>{
     const text = ev.target.result;
+    if(bytes[0]===0xD0&&bytes[1]===0xCF||/PK[\x00-\x1f]|Content_Types\.xml|\x00/.test(text)){toast('Arquivo binário: envie em .xlsx válido ou CSV exportado do Excel. Nenhum cadastro foi alterado.');return;}
     let lines = text.split(/\r?\n/).filter(l=>l.trim().length>0);
     if(!lines.length){ toast('Arquivo vazio.'); return; }
     const splitLine = l => l.includes(';') ? l.split(';') : l.split('\t');
@@ -1335,7 +1352,7 @@ document.getElementById('colabFileInput').addEventListener('change', async e=>{
     let layout, hasHeader;
     if(first[0]==='EMPRESA'){ layout = COLAB_LAYOUT_A; hasHeader = true; }
     else if(first[0].includes('COD') || first[0].includes('CÓD')){ layout = COLAB_LAYOUT_B; hasHeader = true; }
-    else { layout = COLAB_LAYOUT_A; hasHeader = false; } // formato desconhecido: tenta o layout A sem cabeçalho
+    else {toast('Cabeçalho não reconhecido. Envie a planilha com uma coluna Nome. Nenhum cadastro foi alterado.');return;}
     if(hasHeader) lines = lines.slice(1);
     const empresaFixa = document.getElementById('colabImportEmpresa').value;
     let added=0, updated=0, semNome=0;

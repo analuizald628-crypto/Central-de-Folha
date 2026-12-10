@@ -33,6 +33,14 @@ A mudança de endereço não transfere os dados salvos no navegador do endereço
 
 ## Publicar correções
 
+## Transferir todos os ajustes entre endereços
+
+Use “Backup completo / Restaurar” na lateral da Central. Na origem, exporte no mesmo navegador e perfil em que os dados foram salvos. No destino, selecione o backup completo, confira o resumo e restaure. A ferramenta inclui os cadastros locais dos módulos, os TXTs da Conciliação guardados em IndexedDB e os arquivos salvos na mesa de entrada. O JSON antigo da Validação é parcial e deve ser importado apenas nesse módulo.
+
+Feche as outras abas da Central durante exportação e restauração. A restauração baixa uma cópia dos dados atuais antes de gravar. As chaves presentes no backup substituem os registros correspondentes; as demais permanecem. Guarde os backups fora do repositório público. Dados exclusivamente em memória, arquivos nunca salvos e dados de outros navegadores/perfis não fazem parte da exportação.
+
+### Procedimento de publicação
+
 1. Atualize este repositório a partir de `main` e implemente a correção nos arquivos de origem.
 2. Execute `node scripts/prepare-site.cjs` para preparar `dist/` e sincronizar as entradas da Central.
 3. Confira o funcionamento afetado e envie a correção ao GitHub.
