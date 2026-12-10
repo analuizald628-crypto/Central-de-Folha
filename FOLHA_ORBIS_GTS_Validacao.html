@@ -270,12 +270,13 @@ details summary{cursor:pointer;color:var(--accent-dark);font-weight:600;font-siz
     </div>
     <p class="small">Cadastro memorizado usado para localizar Centro de Custo / Projeto de cada colaborador ao processar a folha (MTZ e FILIAL). <span id="colabCount"></span></p>
     <h3>Importar/atualizar planilha de colaboradores</h3>
-    <p class="small">Envie a planilha em <b>.xlsx, .csv ou .txt</b>. O app identifica cada coluna pelo nome do cabeçalho, independentemente da ordem, e atualiza Projeto, Cod Projeto, Centro de Custo Sankhya e Cod CR Sankhya.</p>
+    <p>A planilha .xlsm do DP usa a aba ATIVOS e atualiza os cadastros da Validação e dos Encargos juntos neste navegador. As macros não são executadas. Feche as outras abas dos módulos antes de importar.</p>
+    <p class="small">Envie a planilha em <b>.xlsm, .xlsx, .csv ou .txt</b>. O app identifica cada coluna pelo nome do cabeçalho, independentemente da ordem. No XLSM do DP, campos vazios ou inválidos e divergências de mapeamento ficam pendentes, sem apagar seus ajustes.</p>
     <div class="row">
       <label class="small">Empresa (só para o formato do cliente, sem coluna Empresa):
         <select id="colabImportEmpresa" style="margin-left:4px;"><option value="MATRIZ">MATRIZ</option><option value="FILIAL">FILIAL</option></select>
       </label>
-      <input type="file" id="colabFileInput" accept=".xlsx,.csv,.txt" style="display:none">
+      <input type="file" id="colabFileInput" accept=".xlsm,.xlsx,.csv,.txt" style="display:none">
       <button class="btn" id="btnColabUpload">Importar planilha de Colaboradores</button>
       <span class="small" id="colabImportStatus"></span>
     </div>
@@ -369,6 +370,7 @@ details summary{cursor:pointer;color:var(--accent-dark);font-weight:600;font-siz
 
 <script src="exceljs.min.js"></script>
 <script src="colaboradores-csv.js"></script>
+<script src="colaboradores-dp.js"></script>
 <script>
 (function(){
 "use strict";
@@ -1305,22 +1307,37 @@ function importColabByHeaders(rows,fields){
   toast(msg);return result;
 }
 document.getElementById('btnColabUpload').addEventListener('click', ()=> document.getElementById('colabFileInput').click());
+async function importColabDP(prepared){
+  const result=ColabDP.mergeValidation(state.colaboradores,prepared,document.getElementById('colabImportEmpresa').value);
+  if(!result.accepted.length)throw new Error('Nenhum cadastro válido encontrado. '+result.issues.map(x=>`Linha ${x.line}: ${x.reason}`).join('; '));
+  const encRaw=localStorage.getItem('robo_inss_colab_v1');
+  const encBefore=encRaw?JSON.parse(encRaw):DEFAULTS.colaboradores.filter(c=>!ColabCSV.invalid(c)).map(c=>({nome:c.nome,empresa:c.empresa,cencus:c.centroCustoSankhyaCod||'',projeto:c.codProjeto||''}));
+  const encargos=ColabDP.syncEncargos(encBefore,result.accepted);
+  const payload={localStorage:{folhaGtsApp_v1:JSON.stringify(state),robo_inss_colab_v1:JSON.stringify(encBefore)},databases:{'orbis-folha-arquivos':[],orbis_conciliacao_txt:[]}};
+  const contaEncargos=localStorage.getItem('robo_inss_contas_sankhya_v2');if(contaEncargos!==null)payload.localStorage.robo_inss_contas_sankhya_v2=contaEncargos;
+  const sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(payload))))).map(x=>x.toString(16).padStart(2,'0')).join('');
+  downloadText('backup_ANTES_importar_DP_'+Date.now()+'.json',JSON.stringify({format:'orbis-central-completo',version:1,createdAt:new Date().toISOString(),source:location.origin,payload,sha256}),'application/json;charset=utf-8;');
+  const next={...state,colaboradores:result.records};ColabDP.storeBoth(localStorage,next,encargos.records);state=next;
+  invalidateBase();renderColab();renderResumo();renderBase();
+  const warnings=[...result.warnings,...encargos.warnings];
+  const pendencias=[...result.issues,...warnings];
+  const status=document.getElementById('colabImportStatus');
+  const msg=`Aba ${prepared.sheet}: Validação — ${result.added} novo(s), ${result.updated} atualizado(s). Encargos — ${encargos.added} novo(s), ${encargos.updated} atualizado(s). ${result.issues.length} linha(s) recusada(s), ${warnings.length} aviso(s) de mapeamento. Backup anterior baixado. Reabra os Encargos para carregar a atualização.`;
+  status.textContent=msg;
+  if(pendencias.length){const d=document.createElement('details');d.open=true;const s=document.createElement('summary');s.textContent='Ver pendências da planilha';const p=document.createElement('pre');p.style.whiteSpace='pre-wrap';p.textContent=pendencias.map(x=>`Linha ${x.line}: ${x.reason}`).join('\n');d.append(s,p);status.appendChild(d);}
+  toast('Planilha do DP importada na Validação e nos Encargos. Confira as pendências.');
+}
 document.getElementById('colabFileInput').addEventListener('change', async e=>{
   const file = e.target.files[0]; if(!file) return;
   const bytes=new Uint8Array(await file.slice(0,8).arrayBuffer());
   const zip=bytes[0]===0x50&&bytes[1]===0x4b;
-  if(zip||/\.xlsx$/i.test(file.name)){
+  if(zip||/\.xls[mx]$/i.test(file.name)){
     try{
       const workbook=new ExcelJS.Workbook();
       await workbook.xlsx.load(await file.arrayBuffer());
-      const matrix=[];
-      workbook.worksheets[0].eachRow({includeEmpty:false},row=>matrix.push(row.values.slice(1).map(v=>v&&typeof v==='object'&&'text'in v?v.text:v)));
-      const header=matrix.findIndex(row=>row.map(colabFieldForHeader).includes('nome'));
-      if(header<0)throw new Error('Coluna Nome não encontrada.');
-      matrix.splice(0,header);
-      const fields=(matrix.shift()||[]).map(colabFieldForHeader);
-      if(!fields.includes('nome'))throw new Error('Coluna Nome não encontrada.');
-      importColabByHeaders(matrix.map(row=>Array.from({length:fields.length},(_,i)=>row[i]??'')),fields);
+      const prepared=ColabDP.fromWorkbook(workbook,colabFieldForHeader,/\.xlsm$/i.test(file.name));
+      if(prepared.sync)await importColabDP(prepared);
+      else importColabByHeaders(prepared.rows,prepared.fields);
     }catch(err){document.getElementById('colabImportStatus').textContent='Erro: '+err.message;toast('Não foi possível importar: '+err.message);}
     e.target.value='';return;
   }

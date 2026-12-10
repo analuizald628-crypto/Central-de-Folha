@@ -21,6 +21,14 @@ A entrada principal é `index.html`. Sirva esta pasta em um servidor HTTP estát
 
 ## Dados e acesso
 
+### Atualizar colaboradores com a planilha XLSM do DP
+
+Em Validação da folha → Colaboradores → Importar planilha de Colaboradores, selecione o XLSM original. A aba ATIVOS é lida usando os resultados das fórmulas salvos no Excel, sem executar macros. A mesma importação atualiza Validação e Encargos neste navegador; feche as outras abas dos módulos antes e reabra Encargos depois. O cadastro XLSM também pode ser anexado na mesa de entrada da Central.
+
+Um backup dos cadastros anteriores é baixado antes da gravação. Colaboradores ausentes na planilha não são excluídos; campos vazios, códigos inválidos e conflitos com mapeamentos já preenchidos não apagam os ajustes anteriores. Confira as pendências exibidas com o número da linha (empresa ausente, fórmula sem resultado, projeto sintético/inativo, CR antigo e conflitos de mapeamento). Linhas válidas são importadas mesmo com pendências em outras linhas. Para recalcular fórmulas sem resultado salvo, abra e salve o arquivo no Excel antes de reenviar.
+
+Essa atualização entre os dois módulos é local. Ela não implementa sincronização entre computadores.
+
 Os relatórios de folha e as planilhas dos usuários não fazem parte deste repositório. Os dados utilizados pela aplicação ficam no navegador conforme o módulo e não são compartilhados automaticamente entre computadores. Trocar o endereço do site não transfere o armazenamento do navegador.
 
 Os HTMLs incluem cadastros, regras e dados contábeis incorporados. Na versão pública, esses conteúdos podem ser consultados por visitantes.

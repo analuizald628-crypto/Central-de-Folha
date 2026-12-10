@@ -1,0 +1,41 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const DP=require('../colaboradores-dp.js');
+const html=fs.readFileSync(path.join(__dirname,'../FOLHA_ORBIS_GTS_Validacao.html'),'utf8');
+const source=html.slice(html.indexOf('function colabFieldForHeader('),html.indexOf('function importColabByHeaders('));
+const field=new Function(source+';return colabFieldForHeader;')();
+const headers=['EMPRESA','COD','NOME','PROJETO','COD PROJETO','CENTRO DE CUSTO SANKHYA','CENTRO DE CUSTO SANKHYA'];
+const rows=[{line:2,values:['MATRIZ',1,'MARIA TESTE','Novo',{formula:'1',result:120001001},200100200,'Engenharia']},{line:3,values:['',2,'JOAO TESTE','Novo',120001001,200100200,'Engenharia']},{line:4,values:['FILIAL',3,'MARIA TESTE','Novo',{formula:'A1'},200100200,'Engenharia']}];
+const prepared=DP.prepare(headers,rows,field);
+assert.equal(prepared.fields[5],'centroCustoSankhyaCod');assert.equal(prepared.fields[6],'centroCustoSankhyaDesc');
+const existing=[{empresa:'MATRIZ',nome:'MARIA TESTE',codProjeto:120099001,projeto:'Manual',centroCustoSankhyaCod:200100400},{empresa:'FILIAL',nome:'MARIA TESTE',codProjeto:120002001}];
+const before=structuredClone(existing);
+const result=DP.mergeValidation(existing,prepared,'FILIAL');
+assert.deepEqual(existing,before);assert.equal(result.issues.length,1);assert.match(result.issues[0].reason,/Empresa/);
+assert.equal(result.records[0].codProjeto,120099001);assert.equal(result.records[0].projeto,'Manual');assert.equal(result.records[0].centroCustoSankhyaCod,200100400);
+assert.equal(result.records[1].codProjeto,120002001);assert.equal(result.warnings.length,3);
+const enc=[{empresa:'MATRIZ',nome:'MARIA TESTE',projeto:120050001,cencus:200100400,ajuste:'preservar'}];
+const sync=DP.syncEncargos(enc,result.accepted);assert.equal(sync.records[0].projeto,120050001);assert.equal(sync.records[0].cencus,200100400);assert.equal(sync.records[0].ajuste,'preservar');assert.equal(sync.warnings.length,0);assert.equal(enc.length,1);
+const conflict=DP.syncEncargos(enc,[{line:2,record:{empresa:'MATRIZ',nome:'MARIA TESTE',codProjeto:120001001,centroCustoSankhyaCod:200100200}}]);assert.equal(conflict.warnings.length,2);assert.equal(conflict.records[0].projeto,120050001);
+const data=new Map([['folhaGtsApp_v1','original-gts'],['robo_inss_colab_v1','original-enc'],['mapas','intocado']]);let fail=true;
+const storage={getItem:k=>data.get(k)??null,setItem(k,v){if(k==='robo_inss_colab_v1'&&fail){fail=false;throw Error('quota');}data.set(k,v);},removeItem:k=>data.delete(k)};
+assert.throws(()=>DP.storeBoth(storage,{},[]),/recuperadas/);assert.equal(data.get('folhaGtsApp_v1'),'original-gts');assert.equal(data.get('robo_inss_colab_v1'),'original-enc');assert.equal(data.get('mapas'),'intocado');
+assert.throws(()=>DP.fromWorkbook({worksheets:[]},field,true),/ATIVOS/);
+(async()=>{
+ if(process.argv[2]){
+   const ExcelJS=require('../exceljs.min.js');const wb=new ExcelJS.Workbook();await wb.xlsx.load(fs.readFileSync(process.argv[2]));
+   const p=DP.fromWorkbook(wb,field,true);assert.equal(p.sheet,'ATIVOS');assert.equal(p.fields[13],'codProjeto');assert.equal(p.fields[14],'centroCustoSankhyaCod');assert.equal(p.fields[15],'centroCustoSankhyaDesc');
+   const r=DP.mergeValidation([],p,'MATRIZ');assert.equal(r.accepted.length,400);assert.equal(r.issues.length,4);assert(r.issues.some(x=>/Empresa/.test(x.reason)));assert.equal(p.duplicates,234);assert.equal(r.issues.filter(x=>/mapeamentos diferentes/.test(x.reason)).length,3);
+   const e=DP.syncEncargos([],r.accepted);assert.equal(e.records.length,r.records.length);assert(r.records.every(c=>typeof c.nome==='string'&&!c.nome.includes('[object Object]')));
+   const vm=require('node:vm');const data=new Map([['robo_inss_colab_v1',JSON.stringify(enc)],['robo_inss_contas_sankhya_v2','mapa-encargos'],['liqconc_mapa','mapa-conciliacao']]);
+   const state={colaboradores:existing,depara:[{evento:'AJUSTE MANUAL',conta:123}]};let backup;
+   const dom={value:'MATRIZ',style:{},appendChild(){},append(){}};
+   const ctx={state,prepared:p,ColabDP:DP,ColabCSV:require('../colaboradores-csv.js'),localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)},document:{getElementById:()=>dom,createElement:()=>({...dom})},crypto:require('node:crypto').webcrypto,TextEncoder,location:{origin:'https://teste.local'},downloadText:(name,text)=>backup=JSON.parse(text),invalidateBase(){},renderColab(){},renderResumo(){},renderBase(){},toast(){}};
+   const handler=html.slice(html.indexOf('async function importColabDP('),html.indexOf("document.getElementById('colabFileInput').addEventListener('change'"));
+   await vm.runInNewContext(handler+';importColabDP(prepared)',ctx);
+   assert.deepEqual(ctx.state.depara,state.depara);assert.equal(data.get('robo_inss_contas_sankhya_v2'),'mapa-encargos');assert.equal(data.get('liqconc_mapa'),'mapa-conciliacao');assert.equal(backup.format,'orbis-central-completo');assert.deepEqual(JSON.parse(backup.payload.localStorage.folhaGtsApp_v1),state);assert.equal(backup.sha256,require('node:crypto').createHash('sha256').update(JSON.stringify(backup.payload)).digest('hex'));assert(data.has('folhaGtsApp_v1'));
+   console.log(JSON.stringify({planilhaReal:{aba:p.sheet,aceitos:r.accepted.length,recusados:r.issues.length,avisos:r.warnings.length,encargos:e.records.length},integracao:{backupVerificado:true,mapasPreservados:true}}));
+ }
+ console.log('PASS: XLSM, fórmulas em cache, cabeçalhos duplicados, empresas separadas, mapeamentos e rollback preservados.');
+})().catch(e=>{console.error(e);process.exitCode=1;});
