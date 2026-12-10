@@ -678,6 +678,19 @@
 
   /* ---------- processamento de uma planilha ---------- */
 
+  function corrigirSaldoAnterior13(folha) {
+    const corrigidas = [];
+    [[4, "P4+Q4", "P4+Q4+R4"], [5, "R4+S4", "S4"]].forEach(function (regra) {
+      const atual = folha.formula(regra[0], 3);
+      // Corrige apenas a fórmula antiga conhecida. Mantém saldos iniciais fixos e ajustes manuais.
+      if (atual && atual.replace(/[\s$=]/g, "").toUpperCase() === regra[1]) {
+        folha.gravarFormula(regra[0], 3, regra[2]);
+        corrigidas.push("C" + regra[0]);
+      }
+    });
+    return corrigidas;
+  }
+
   async function processarPlanilha(zip, pdfs, amb) {
     const parser = new amb.DOMParser();
     const ser = new amb.XMLSerializer();
@@ -769,8 +782,25 @@
     const nomeNova = nomeNovaAba(modelo.nome, mes);
     const abaSubstituida = abas.find(function (a) { return a.nome.toLowerCase() === nomeNova.toLowerCase(); });
 
+    // O 13º tinha R4 classificado no encargo, em vez de compor a provisão.
+    // Repara o histórico no arquivo de saída, sem alterar valores lançados nem o arquivo original.
+    if (layout.tipo === "13") {
+      for (const aba of abas) {
+        const numeroMes = mesDaAba(aba.nome);
+        if (!/^m[eê]s\b/i.test(aba.nome) || numeroMes === null || (numeroMes > mes && aba !== modelo)) continue;
+        const folha = abrirFolha(analisar(parser, await lerTexto(aba.caminho), aba.caminho));
+        const corrigidas = corrigirSaldoAnterior13(folha);
+        if (!corrigidas.length) continue;
+        const xml = serializar(ser, folha.doc);
+        zip.file(aba.caminho, xml);
+        if (aba === modelo) xmlModelo = xml;
+        anota("Saldo anterior corrigido em “" + aba.nome + "”: " + corrigidas.join(", ") + ".");
+      }
+    }
+
     /* --- nova folha --- */
     const folhaNova = abrirFolha(analisar(parser, xmlModelo, modelo.caminho));
+    if (layout.tipo === "13") corrigirSaldoAnterior13(folhaNova);
 
     // coluna G religada à aba anterior
     let religadas = 0;
@@ -952,6 +982,8 @@
       wbDoc.documentElement.appendChild(calcPr);
     }
     calcPr.setAttribute("fullCalcOnLoad", "1");
+    calcPr.setAttribute("forceFullCalc", "1");
+    calcPr.setAttribute("calcMode", "auto");
 
     // content types
     const ctDoc = analisar(parser, await lerTexto("[Content_Types].xml"), "[Content_Types].xml");
