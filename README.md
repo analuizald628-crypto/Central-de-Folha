@@ -21,6 +21,21 @@ A entrada principal é `index.html`. Sirva esta pasta em um servidor HTTP estát
 
 Os relatórios de folha e as planilhas dos usuários não fazem parte deste repositório. Os dados utilizados pela aplicação ficam no navegador conforme o módulo e não são compartilhados automaticamente entre computadores. Trocar o endereço do site não transfere o armazenamento do navegador.
 
-Os HTMLs podem conter cadastros e regras contábeis incorporados. Mantenha o repositório privado até revisar esses conteúdos e definir quem pode acessá-los.
+Os HTMLs incluem cadastros, regras e dados contábeis incorporados. Na versão pública, esses conteúdos podem ser consultados por visitantes.
 
-O site atualmente publicado permanece independente desta cópia. Publicar a aplicação em outro endereço é uma etapa separada da transferência do código para o GitHub.
+## Hospedagem pública no GitHub Pages
+
+Endereço previsto: https://analuizald628-crypto.github.io/Central-de-Folha/
+
+O site público funciona sem login e é publicado pelo GitHub Pages a partir da branch `main`, pasta raiz. Não depende do ChatGPT para executar os módulos.
+
+A mudança de endereço não transfere os dados salvos no navegador do endereço antigo. Reimporte os arquivos e cadastros necessários no novo endereço. Cada pessoa continua usando seu próprio armazenamento local.
+
+## Publicar correções
+
+1. Atualize este repositório a partir de `main` e implemente a correção nos arquivos de origem.
+2. Execute `node scripts/prepare-site.cjs` para preparar `dist/` e sincronizar as entradas da Central.
+3. Confira o funcionamento afetado e envie a correção ao GitHub.
+4. Aguarde a publicação do GitHub Pages e confira o endereço do site.
+
+Com o GitHub Pages ativado para `main`, as próximas correções enviadas à branch são publicadas pelo próprio GitHub. Não há credenciais de implantação guardadas neste repositório.
