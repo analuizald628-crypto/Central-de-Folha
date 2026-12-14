@@ -680,7 +680,8 @@
 
   function corrigirSaldoAnterior13(folha) {
     const corrigidas = [];
-    [[4, "P4+Q4", "P4+Q4+R4"], [5, "R4+S4", "S4"]].forEach(function (regra) {
+    [[4, "P4+Q4", "P4+Q4+R4"], [5, "R4+S4", "S4"],
+      [9, "Y4+Z4", "Y4+Z4+AA4"], [10, "AA4+AB4", "AB4"]].forEach(function (regra) {
       const atual = folha.formula(regra[0], 3);
       // Corrige apenas a fórmula antiga conhecida. Mantém saldos iniciais fixos e ajustes manuais.
       if (atual && atual.replace(/[\s$=]/g, "").toUpperCase() === regra[1]) {
