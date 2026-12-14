@@ -158,7 +158,7 @@ details summary{cursor:pointer;color:var(--accent-dark);font-weight:600;font-siz
       <span class="small" id="baseStatus"></span>
     </div>
     <h3>Importar direto do arquivo do sistema da folha (.TXT)</h3>
-    <p class="small">Envie o .TXT exportado pelo sistema (ex.: <code>ORBISGTS MMAAAA.TXT</code>) — o app lê os pares débito/crédito, identifica o evento automaticamente pela tabela Depara e já contabiliza as contas (auto de-para). Eventos não reconhecidos ficam sinalizados para você mapear na aba Depara.</p>
+    <p class="small">Envie o .TXT exportado pelo sistema (ex.: <code>ORBISGTS MMAAAA.TXT</code>). Aceita o formato antigo em pares e o Sankhya separado por |, inclusive valores em centavos ou reais com vírgula. No Sankhya, preserva as contas já contabilizadas, sem converter novamente. Eventos não reconhecidos ficam sinalizados para conferência.</p>
     <div class="row">
       <input type="file" id="txtFileInput" accept=".txt" style="display:none">
       <button class="btn" id="btnTxtUpload">Importar arquivo .TXT da folha</button>
@@ -542,8 +542,9 @@ function computeBaseDados(){
     const B=row.debito, C=row.credito, evento=row.evento, colaborador=row.colaborador;
     const empresa = row.empresa || 'MTZ';
     const contaB = contasLookup.get(B, empresa), contaC = contasLookup.get(C, empresa);
-    const J = contaB? contaB.para : null;
-    const K = contaC? contaC.para : null;
+    const jaSankhya = row.formatoTXT === 'sankhya-pipe';
+    const J = jaSankhya ? B : (contaB? contaB.para : null);
+    const K = jaSankhya ? C : (contaC? contaC.para : null);
     const L = left1(J);
     const Ncol = left1(K);
     const colab = colabLookup.get(normalizeLookupText(colaborador), empresa);
@@ -553,6 +554,7 @@ function computeBaseDados(){
     const S = colab? colab.projeto : null;
     const dep = deparaLookup.get(evento, empresa);
     function calcMO(grupo, ownVal){
+      if(jaSankhya) return ownVal; // O TXT já contém as contas finais; não aplicar o De-Para novamente.
       if(grupo!=='3') return ownVal;
       if(dep==null) return null;
       if(P!==null && P!==undefined && P<=200200000) return dep.contaCusto;
@@ -1028,7 +1030,42 @@ function matchEventoFromHistorico(historico, colaborador, precomputedMiddle, cen
   txt = txt.trim();
   return {evento: txt, matched:false};
 }
+function parseTXTSankhyaFolha(text){
+  const lines=String(text).replace(/^\uFEFF/,'').split(/\r\n|\n|\r/);
+  const rows=[],stats={total:0,semEvento:0,novosColaboradores:new Set(),ignorados:0};
+  const colabSet=new Set(state.colaboradores.map(c=>normalizeLookupText(c.nome)));
+  let seq=state.baseDados.reduce((max,r)=>Math.max(max,Number(r.linha)||0),0);
+  for(let i=0;i<lines.length;i++){
+    if(!lines[i].trim())continue;
+    const f=lines[i].split('|');if(f.length===16&&f[15]==='')f.pop();
+    const fail=reason=>{throw new Error(`Linha ${i+1}: ${reason}. Nenhum lançamento foi importado.`);};
+    if(f.length!==15)fail('o layout Sankhya precisa de 15 campos');
+    if(![0,1,2,3,4,5,14].every(k=>/^\d+$/.test(f[k].trim())))fail('campo numérico inválido');
+    const rawValor=f[7].trim();
+    if(!/^\d+$/.test(rawValor)&&!/^(?:\d+|\d{1,3}(?:\.\d{3})+),\d{2}$/.test(rawValor))fail('valor monetário inválido');
+    // Inteiro preenchido com zeros representa centavos. Vírgula representa reais (ex.: 1.001,39).
+    const debito=Number(f[3]),credito=Number(f[2]),centavos=Number(rawValor.replace(/[.,]/g,''));
+    if(![debito,credito,centavos].every(Number.isSafeInteger)||debito<=0||credito<=0||centavos<0)fail('conta ou valor inválido');
+    const empresa=Number(f[14]);if(empresa!==1&&empresa!==2)fail('empresa diferente de Matriz (1) ou Filial (2)');
+    const historico=f[9].trim(),competencia=historico.match(/\b(0[1-9]|1[0-2])[.\/](\d{4})\b/)||String(state.competencia||'').match(/^(0[1-9]|1[0-2])[.\/](\d{4})$/);
+    if(!competencia)fail('ano da competência não identificado no histórico nem no campo Competência');
+    const mes=Number(f[4]),dia=Number(f[5]),ano=Number(competencia[2]);
+    const date=new Date(ano,mes-1,dia);
+    if(mes!==Number(competencia[1])||date.getFullYear()!==ano||date.getMonth()!==mes-1||date.getDate()!==dia)fail('data de movimento inválida ou diferente da competência');
+    const partes=historico.split(' - '),encargo=historico.match(/^(INSS\b.*?\bREF\s+\d{2}\/\d{4})\s+(.+)$/i);
+    const colaborador=partes.length>=5?partes[partes.length-1].trim():(encargo?encargo[2].trim():'');
+    const eventoTXT=partes.length>=5?partes.slice(2,-1).join(' - ').trim():(encargo?encargo[1]:historico);
+    const em=matchEventoFromHistorico(historico,colaborador,eventoTXT);
+    if(!em.matched)stats.semEvento++;
+    if(colaborador&&!colabSet.has(normalizeLookupText(colaborador)))stats.novosColaboradores.add(colaborador);
+    rows.push({linha:++seq,debito,credito,valor:centavos/100,data:`${ano}-${String(mes).padStart(2,'0')}-${String(dia).padStart(2,'0')}`,historico,evento:em.evento,colaborador,empresa:empresa===2?'FILIAL':'MTZ',formatoTXT:'sankhya-pipe'});
+  }
+  stats.total=rows.length;return {rows,stats};
+}
 function parseTXTFolha(text){
+  text=String(text).replace(/^\uFEFF/,'');
+  const primeira=text.split(/\r\n|\n|\r/).find(l=>l.trim());
+  if(primeira&&primeira.includes('|'))return parseTXTSankhyaFolha(text);
   const lines = text.split(/\r?\n/).filter(l=>l.trim().length>0);
   const groups = new Map();
   const order = [];
@@ -1114,20 +1151,25 @@ document.getElementById('btnCsvUpload').addEventListener('click', ()=> document.
 document.getElementById('csvFileInput').addEventListener('change', e=>{
   const file = e.target.files[0]; if(!file) return;
   const reader = new FileReader();
-  reader.onload = ev=>{ document.getElementById('pasteArea').value = ev.target.result; toast('Arquivo carregado na área de colagem — revise e clique em Substituir/Adicionar.'); };
+  reader.onload = ev=>{
+    if(String(ev.target.result).replace(/^\uFEFF/,'').split(/\r\n|\n|\r/).find(l=>l.trim())?.includes('|')){importarArquivoTXTFolha(file);return;}
+    document.getElementById('pasteArea').value = ev.target.result; toast('Arquivo carregado na área de colagem — revise e clique em Substituir/Adicionar.');
+  };
   reader.readAsText(file, 'UTF-8');
   e.target.value='';
 });
 
 document.getElementById('btnTxtUpload').addEventListener('click', ()=> document.getElementById('txtFileInput').click());
-document.getElementById('txtFileInput').addEventListener('change', e=>{
-  const file = e.target.files[0]; if(!file) return;
-  const reader = new FileReader();
-  reader.onload = ev=>{
-    const {rows, stats} = parseTXTFolha(ev.target.result);
+async function importarArquivoTXTFolha(file){
+  if(!file) return;
+  try{
+    const bytes=await file.arrayBuffer();let text;
+    try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{text=new TextDecoder('windows-1252').decode(bytes);}
+    const {rows, stats} = parseTXTFolha(text);
     if(!rows.length){ toast('Nenhum lançamento reconhecido neste arquivo.'); return; }
     const novos = Array.from(stats.novosColaboradores);
     let msg = `Arquivo lido: ${stats.total} lançamentos.\n`;
+    if(rows.some(r=>r.formatoTXT==='sankhya-pipe'))msg+='Formato Sankhya: contas de débito e crédito preservadas, sem novo De-Para.\n';
     msg += `${stats.total-stats.semEvento} com evento reconhecido automaticamente (De-Para aplicado).\n`;
     if(stats.semEvento) msg += `${stats.semEvento} eventos NÃO reconhecidos (revise/edite depois e cadastre na aba Depara).\n`;
     if(novos.length) msg += `${novos.length} colaborador(es) ainda não cadastrado(s): ${novos.slice(0,5).join(', ')}${novos.length>5?'...':''} — cadastre na aba Colaboradores.\n`;
@@ -1138,9 +1180,10 @@ document.getElementById('txtFileInput').addEventListener('change', e=>{
     saveState(); invalidateBase(); basePage=0; renderBase(); renderResumo();
     document.getElementById('txtStatus').textContent = `Última importação: ${stats.total} lançamentos, ${stats.semEvento} pendentes.`;
     toast(`${rows.length} lançamentos importados do TXT.`);
-  };
-  reader.readAsText(file, 'windows-1252');
-  e.target.value='';
+  }catch(err){document.getElementById('txtStatus').textContent='Erro: '+err.message;toast(err.message);}
+}
+document.getElementById('txtFileInput').addEventListener('change', async e=>{
+  try{await importarArquivoTXTFolha(e.target.files[0]);}finally{e.target.value='';}
 });
 
 // Mescla atualizações dos dados embutidos (Colaboradores/Depara/Contas) no que já está salvo no
