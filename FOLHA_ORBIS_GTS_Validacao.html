@@ -1524,7 +1524,7 @@ document.getElementById('btnExportSankhya').addEventListener('click', ()=>{
       String(r.creditoContabilizar!=null?Math.trunc(r.creditoContabilizar):''), // CODCON = conta a creditar
       String(r.debitoContabilizar!=null?Math.trunc(r.debitoContabilizar):''),   // CONPAR = conta a debitar
       mesmov, diamov, cencus, vlr, codhis,
-      r.historicoGerado||'',
+      String(r.historicoGerado||'').replace(/[|\r\n]+/g,' / '),
       '0',   // TIPLAN — sempre 0 no arquivo real
       '',    // DATVCT — sempre vazio no arquivo real
       '',    // BRANCOS — sempre vazio no arquivo real
@@ -1562,7 +1562,7 @@ window.ORBIS_GTS_EXPORT = function(){
       if(r.colaboradorDesconhecido)semColab.add(quem);else if(r.semCRouProjeto)semCR.add(quem);else semConta.add(`${quem} (evento: ${r.evento||'?'})`);
       continue;
     }
-    linhas.push(['','',String(Math.trunc(r.creditoContabilizar)),String(Math.trunc(r.debitoContabilizar)),mesmov,diamov,padNum(r.codCR,11),padNum(Math.round((r.valor||0)*100),20),codhis,r.historicoGerado||'','0','','',padNum(r.codProjeto,11),padNum(r.empresa==='FILIAL'?2:1,11)]);
+    linhas.push(['','',String(Math.trunc(r.creditoContabilizar)),String(Math.trunc(r.debitoContabilizar)),mesmov,diamov,padNum(r.codCR,11),padNum(Math.round((r.valor||0)*100),20),codhis,String(r.historicoGerado||'').replace(/[|\r\n]+/g,' / '),'0','','',padNum(r.codProjeto,11),padNum(r.empresa==='FILIAL'?2:1,11)]);
   }
   const issues=[];if(semColab.size)issues.push(`${semColab.size} colaborador(es) não cadastrado(s)`);if(semCR.size)issues.push(`${semCR.size} colaborador(es) sem CR/Projeto`);if(semConta.size)issues.push(`${semConta.size} evento(s) sem conta no De-Para`);
   const rawSourceTotalCents=calc.reduce((s,r)=>s+Math.round((Number(r.valor)||0)*100),0);
